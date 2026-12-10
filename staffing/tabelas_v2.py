@@ -10,7 +10,24 @@ import rio_v2_dados as rd
 import os
 OUT = os.environ.get("SAIDA", "../paper/v2")
 os.makedirs(OUT, exist_ok=True)
-J = lambda n: json.load(open(f"resultados_{n}.json", encoding="utf-8"))
+REGIAO_FIXA = 8   # regiao de menor cobertura em todos os planos do caso base (conferido abaixo)
+
+
+def _fixa(o):
+    """Troca a 'pior regiao' (minimo de cada plano) pela cobertura da regiao fixa, para que
+    a mesma regiao seja comparada entre planos (pedido dos pareceristas externos)."""
+    if isinstance(o, dict):
+        if "frac_regiao" in o and "pior_regiao_frac_ate_15min" in o:
+            o["pior_regiao_frac_ate_15min"] = o["frac_regiao"][REGIAO_FIXA]
+        for v in o.values():
+            _fixa(v)
+    elif isinstance(o, list):
+        for v in o:
+            _fixa(v)
+    return o
+
+
+J = lambda n: _fixa(json.load(open(f"resultados_{n}.json", encoding="utf-8")))
 pr, se, ce, sv, de, fr = (J("rio_v2_principal"), J("rio_v2_sens"), J("rio_v2_cenarios"),
                           J("rio_v2_suav"), J("rio_v2_delta"), J("rio_v2_fronteira"))
 pa, ap = J("rio_v2_pares"), J("rio_v2_apertado")
@@ -18,8 +35,16 @@ m4s, m4a, pt, esp = J("modelo4_S"), J("modelo4_S_76x168x104"), J("perm_mnar_tipo
 ch, vn, vo, di = J("chicago"), J("validacao_natural"), J("validacao_natural_oos"), J("rio_v2_dispersao")
 
 mac = {}
-f = lambda x, d=1: f"{x:,.{d}f}".replace(",", "{,}")
-pct = lambda x, d=1: f"{100 * x:.{d}f}"
+from decimal import Decimal, ROUND_HALF_UP
+
+
+def _arred(x, d):
+    """Arredonda metade para cima (15.536,5 -> 15.537), como o leitor espera."""
+    return Decimal(repr(float(x))).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP)
+
+
+f = lambda x, d=1: f"{_arred(x, d):,.{d}f}".replace(",", "{,}")
+pct = lambda x, d=1: f"{_arred(100 * x, d):.{d}f}"
 put = lambda k, v: mac.__setitem__(k, v)
 
 pb = pr["por_base"]
@@ -142,6 +167,10 @@ put("nSuavOmega", f(sv["escolha"]["omega"], 0))
 dt = sv["desvio_teste"]
 put("nDevC", f(dt["C"], 0)); put("nDevB", f(dt["B"], 0)); put("nDevS", f(dt["S"], 0))
 put("nNivelQueda", pct(1 - sv["nivel"]["verdade_2017"] / sv["nivel"]["C"], 0))
+sn = J("suav_nivel")
+put("nDevNivC", f(sn["C"], 0)); put("nDevNivS", f(sn["S"], 0)); put("nDevNivB", f(sn["B"], 0))
+v3 = sn["validacao_tres_melhores"]
+put("nValSpread", pct(v3[2] / v3[0] - 1))
 for b, tb in [(0.05, "Cinco"), (0.3, "Trinta")]:
     for m in "CBS":
         v = sv["sim"][f"beta={b}|{m}"]
@@ -193,13 +222,45 @@ for dp in [0.0, 0.5, 1.0]:
     rows.append(f"{dp:g} & {f(A(f'delta|plano={dp}|verdade=0.0')['horas'], 0)} & " + " & ".join(cells) + " \\\\")
 open(f"{OUT}/tab_delta_apertado.tex", "w").write("\n".join(rows) + "\n")
 rows = []
-for kk in [3.0, 5.0]:
-    rows.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{Odds $\\times{kk:g}$ in the west zone}}}} \\\\")
-    for m, rot in [("D", "plan D"), ("C", "plan C"), ("P", "plan P"), ("oraculo", "plan from the true demand")]:
-        b5 = ce[f"oeste_k={kk}|por_base|{m}"]; b30 = A(f"oeste_k={kk}|{m}")
-        rows.append(f"\\quad {rot} & {pct(b5['frac_ate_15min'])} & {pct(b5['pior_regiao_frac_ate_15min'])} & "
-                    f"{pct(b30['frac_ate_15min'])} & {pct(b30['pior_regiao_frac_ate_15min'])} \\\\")
+REG = 8   # regiao de menor cobertura, a mesma em todos os planos e sementes (ver principal)
+rotulos = [("D", "plan D"), ("C", "plan C"), ("P", "plan P"), ("oraculo", "plan from the true demand")]
+cenas = [("oeste", 3.0, "west zone, odds $\\times3$"), ("oeste", 5.0, "west zone, odds $\\times5$")]
+for grupo, kk, titulo in cenas + [("periferia", 5.0, "periphery, odds $\\times5$")]:
+    sh = ce[f"parcela_{grupo}_k={kk}"]
+    rows.append(f"\\multicolumn{{7}}{{l}}{{\\emph{{{titulo}: {pct(sh[0], 0)}\\% of calls without location inside, "
+                f"{pct(sh[1], 0)}\\% outside}}}} \\\\")
+    for m, rot in rotulos:
+        b5 = ce[f"{grupo}_k={kk}|por_base|{m}"]; b30 = A(f"{grupo}_k={kk}|{m}")
+        rows.append(f"\\quad {rot} & {f(b5['horas'], 0)} & {pct(b5['frac_ate_15min'])} & {pct(b5['frac_regiao'][REG])} & "
+                    f"{f(b30['horas'], 0)} & {pct(b30['frac_ate_15min'])} & {pct(b30['frac_regiao'][REG])} \\\\")
 open(f"{OUT}/tab_mnar.tex", "w").write("\n".join(rows) + "\n")
+put("nParcBase", pct(ce["parcela_base"][0], 0))
+# viagem
+vi = J("rio_v2_viagem")
+rows = []
+for rot, chave in [("30 km/h (base case)", "base"), ("20 km/h", "vel20"), ("40 km/h", "vel40"),
+                   ("1.5$\\times$ faster from midnight to 6 a.m.", "noite1.5")]:
+    cel = []
+    for b in [0.2, 0.3]:
+        d_, c_ = vi[f"beta={b}|{chave}|D"], vi[f"beta={b}|{chave}|C"]
+        cel += [pct(d_["frac_ate_15min"]), pct(c_["frac_ate_15min"])]
+    rows.append(f"{rot} & " + " & ".join(cel) + " \\\\")
+open(f"{OUT}/tab_viagem.tex", "w").write("\n".join(rows) + "\n")
+gv = [vi[f"beta=0.3|{k}|C"]["frac_ate_15min"] - vi[f"beta=0.3|{k}|D"]["frac_ate_15min"] for k in ["base", "vel20", "vel40", "noite1.5"]]
+put("nViagemMin", pct(min(gv))); put("nViagemMax", pct(max(gv)))
+# turnos na meta apertada, prioridades agrupadas, delta fino
+t30 = J("rio_v2_turnos30")
+put("nTurTrintaD", pct(t30["D"]["frac_ate_15min"])); put("nTurTrintaC", pct(t30["C"]["frac_ate_15min"]))
+put("nTurTrintaHD", f(t30["D"]["horas"], 0)); put("nTurTrintaHC", f(t30["C"]["horas"], 0))
+pa_ = J("rio_v2_prioridade_agrupada")
+put("nAgrupDif", pct(max(abs(pa_[k]["horas_Cagrup"] / pa_[k]["horas_C"] - 1) for k in ["beta=0.05", "beta=0.3"]), 1))
+dfn = J("rio_v2_delta_fino")
+certos = [dfn[f"delta={d}|plano_certo"]["frac_ate_15min"] for d in [0.0, 0.25, 0.5, 0.75, 1.0]]
+put("nDfCertoMin", pct(min(certos))); put("nDfCertoMax", pct(max(certos)))
+put("nDfPerdaD", pct(max(dfn[f"delta={d}|plano_certo"]["frac_ate_15min"] - dfn[f"delta={d}|plano_D"]["frac_ate_15min"] for d in [0.25, 0.5, 0.75, 1.0])))
+put("nDfHorasExtraC", pct(dfn["delta=0.0|plano_C"]["horas"] / dfn["delta=0.0|plano_certo"]["horas"] - 1, 0))
+sds = [v["sd_frac_ate_15min"] for v in pr["por_base"].values()]
+put("nSdMax", pct(max(sds), 2))
 put("nApOesteCincoC", pct(A("oeste_k=5.0|C")["frac_ate_15min"]))
 put("nApOesteCincoO", pct(A("oeste_k=5.0|oraculo")["frac_ate_15min"]))
 put("nApOesteCincoPiorC", pct(A("oeste_k=5.0|C")["pior_regiao_frac_ate_15min"]))
@@ -212,7 +273,9 @@ _T = 48
 _idx = lambda h: np.concatenate([g * _T + h for g in range(7)])
 put("nGnoite", f(0.5 * (_pl["C"].sum(0) - _pl["G"].sum(0))[_idx(np.r_[0:12])].sum(), 0))
 put("nGdia", f(0.5 * (_pl["G"].sum(0) - _pl["C"].sum(0))[_idx(np.r_[16:40])].sum(), 0))
-put("nPiorRegiaoMesma", "yes" if len({pb[m]["pior_regiao"] for m in "DGCP"}) == 1 else "no")
+_pr = {r_ for m in "DGCP" for r_ in (pb[m]["pior_regiao"] if isinstance(pb[m]["pior_regiao"], list) else [pb[m]["pior_regiao"]])}
+put("nPiorRegiaoMesma", "yes" if len(_pr) == 1 else "no")
+assert _pr == {8}, _pr
 
 put("nMfourEssSmall", f"{np.mean([x['ess_mediana'] for x in m4s['S']['30']]):.0f}")
 put("nMfourEssArt", f"{np.mean([x['ess_mediana'] for x in m4a['S']['30']]):.0f}")

@@ -1,0 +1,15 @@
+{
+  "beta=0.05": {
+    "horas_C": 15536.5,
+    "horas_Cagrup": 15540.5,
+    "pico_C": 113,
+    "pico_Cagrup": 112
+  },
+  "beta=0.3": {
+    "horas_C": 8949.5,
+    "horas_Cagrup": 8939.0,
+    "pico_C": 67,
+    "pico_Cagrup": 67
+  },
+  "max_dif_rel_taxa": 2.220446049250313e-16
+}

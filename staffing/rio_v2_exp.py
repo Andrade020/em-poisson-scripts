@@ -26,6 +26,7 @@ from rio_v2_fila import plano, plano_turnos, Rede, simular
 SEED = 20261210
 TAU, BETA = 1.0, 0.05
 SEMANAS = 30
+NSEM = 5
 ARESTA_MAX_KM = 15.0
 OMEGAS = [0.0, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0]
 MODOS = ["tempo", "espaco", "ambos"]
@@ -214,8 +215,23 @@ def main(etapas):
     lam = {m: taxas(*args, m) for m in "DGCP"}
     print(f"dados: R={P['R']}, p_bar={P['pbar']:.4f}, viagem propria media={rede.viagem_propria_media_h*60:.2f} min, "
           f"nivel C={lam['C'].sum()*0.5:.1f}", flush=True)
-    sim = lambda verdade, c, **kw: simular(verdade, c, rede, kw.pop("tau", TAU), semanas=SEMANAS,
-                                           seed=kw.pop("seed", SEED), **kw)
+    def sim(verdade, c, **kw):
+        """Media sobre NSEM sementes (ou uma semente, se dada)."""
+        tau = kw.pop("tau", TAU)
+        if "seed" in kw:
+            return simular(verdade, c, rede, tau, semanas=SEMANAS, **kw)
+        runs = [simular(verdade, c, rede, tau, semanas=SEMANAS, seed=SEED + s_, **kw) for s_ in range(NSEM)]
+        out = {}
+        for k in runs[0]:
+            if k == "frac_regiao":
+                out[k] = np.nanmean(np.array([r_[k] for r_ in runs], float), axis=0).tolist()
+            elif k == "pior_regiao":
+                out[k] = [r_[k] for r_ in runs]
+            else:
+                out[k] = float(np.mean([r_[k] for r_ in runs]))
+        out["sd_frac_ate_15min"] = float(np.std([r_["frac_ate_15min"] for r_ in runs], ddof=1))
+        out["sd_pior_regiao_frac_ate_15min"] = float(np.std([r_["pior_regiao_frac_ate_15min"] for r_ in runs], ddof=1))
+        return out
 
     if "disp" in etapas:
         print("dispersao", dispersao(P), flush=True)
@@ -258,7 +274,7 @@ def main(etapas):
         for dist in ["lognorm", "det"]:
             for m in "DC":
                 c = plano(lam[m], TAU, BETA, dist=dist)
-                out[f"dist={dist}|{m}"] = resumo(c, simular(lam["C"], c, rede, TAU, dist=dist, semanas=SEMANAS, seed=SEED))
+                out[f"dist={dist}|{m}"] = resumo(c, sim(lam["C"], c, dist=dist))
         for beta in [0.01, 0.10]:
             for m in "DC":
                 c = plano(lam[m], TAU, beta)
@@ -332,6 +348,12 @@ def main(etapas):
             pls["oraculo"] = plano(v, TAU, b)
             for m in ["D", "C", "P", "oraculo"]:
                 out[f"oeste_k={kk}|{m}"] = resumo(pls[m], sim(v, pls[m]))
+        dmed = np.array([np.median(P["ev"].dist[P["ev"].r == r]) for r in range(P["R"])])
+        peri = dmed >= np.quantile(dmed, 2 / 3)
+        v = verdade_odds(np.where(peri, 5.0, 1.0))
+        pls["oraculo"] = plano(v, TAU, b)
+        for m in ["D", "C", "P", "oraculo"]:
+            out[f"periferia_k=5.0|{m}"] = resumo(pls[m], sim(v, pls[m]))
         for m in "DCP":
             out[f"base|{m}"] = resumo(pls[m], sim(lam["C"], pls[m]))
         salvar("apertado", out)
@@ -348,6 +370,51 @@ def main(etapas):
                   round(out[f"beta={beta}|D"]["frac_ate_15min"], 4), round(out[f"beta={beta}|C"]["frac_ate_15min"], 4), flush=True)
         salvar("fronteira_tau2" if tf != TAU else "fronteira", out)
 
+    if "viagem" in etapas:
+        # sensibilidade da cobertura a velocidade (global e noturna), metas apertadas
+        out = {}
+        for b in [0.20, 0.30]:
+            pl2 = {m: plano(lam[m], TAU, b) for m in "DC"}
+            for rot, kw in [("base", {}), ("vel20", dict(fator_vel=20 / 30)), ("vel40", dict(fator_vel=40 / 30)),
+                            ("noite1.5", dict(fator_noite=1.5))]:
+                for m in "DC":
+                    out[f"beta={b}|{rot}|{m}"] = resumo(pl2[m], sim(lam["C"], pl2[m], **kw))
+            print("viagem", b, flush=True)
+        salvar("viagem", out)
+
+    if "delta_fino" in etapas:
+        out = {}
+        b = 0.30
+        for d in [0.0, 0.25, 0.5, 0.75, 1.0]:
+            lv = lam["D"] + d * (lam["C"] - lam["D"])
+            cp = plano(lv, TAU, b)
+            out[f"delta={d}|plano_certo"] = resumo(cp, sim(lv, cp))
+            for m, lp in [("D", lam["D"]), ("C", lam["C"])]:
+                cm = plano(lp, TAU, b)
+                out[f"delta={d}|plano_{m}"] = resumo(cm, sim(lv, cm))
+        salvar("delta_fino", out)
+
+    if "turnos30" in etapas:
+        out = {}
+        for m in "DC":
+            c = plano_turnos(plano(lam[m], TAU, 0.30))
+            out[m] = resumo(c, sim(lam["C"], c))
+        salvar("turnos30", out)
+
+    if "prioridade_agrupada" in etapas:
+        # correcao com p_hat comum as prioridades (so por janela): sensibilidade a codificacao
+        M0w = P["M0"].sum(0)
+        M1w = P["M1"].sum((0, 1))
+        pw = M0w / (M0w + M1w)
+        lamCp = (P["M1"].sum(0) / (P["N"] * rd.DT)) / (1 - pw)[None, :]
+        out = {}
+        for b in [0.05, 0.30]:
+            c1, c2 = plano(lam["C"], TAU, b), plano(lamCp, TAU, b)
+            out[f"beta={b}"] = dict(horas_C=float(c1.sum() * 0.5), horas_Cagrup=float(c2.sum() * 0.5),
+                                    pico_C=int(c1.sum(0).max()), pico_Cagrup=int(c2.sum(0).max()))
+        out["max_dif_rel_taxa"] = float(np.abs(lamCp.sum() / lam["C"].sum() - 1))
+        salvar("prioridade_agrupada", out)
+
     if "cenarios" in etapas:
         out = {}
         oeste = P["blon"] < ZONA_OESTE_LON
@@ -362,12 +429,35 @@ def main(etapas):
             return (base + aloc * m0[:, None, :]).sum(0)
 
         out["checa_odds_um_igual_C"] = float(np.abs(verdade_odds(np.ones(P["R"])) - lam["C"]).max())
+        # periferia: o terco de regioes com maior distancia mediana chamada-base
+        dmed = np.array([np.median(P["ev"].dist[P["ev"].r == r]) for r in range(P["R"])])
+        peri = dmed >= np.quantile(dmed, 2 / 3)
+        out["n_regioes_periferia"] = int(peri.sum())
+        out["regioes_oeste"] = np.flatnonzero(oeste).tolist()
+        out["regioes_periferia"] = np.flatnonzero(peri).tolist()
+
+        def parcela_faltante(v, grupo):
+            """Fracao de chamadas sem local dentro e fora do grupo, no cenario v."""
+            loc = (P["M1"] / (P["N"] * rd.DT)).sum(0)
+            falt = v - loc
+            dentro = falt[grupo].sum() / v[grupo].sum()
+            fora = falt[~grupo].sum() / v[~grupo].sum()
+            return float(dentro), float(fora)
+
+        for k in [3.0, 5.0]:
+            v = verdade_odds(np.where(peri, k, 1.0))
+            out[f"parcela_periferia_k={k}"] = parcela_faltante(v, peri)
+            pls["oraculo"] = plano(v, TAU, BETA)
+            for m in ["D", "C", "P", "oraculo"]:
+                out[f"periferia_k={k}|por_base|{m}"] = resumo(pls[m], sim(v, pls[m]))
         for k in [2.0, 3.0, 5.0]:
             v = verdade_odds(np.where(oeste, k, 1.0))
+            out[f"parcela_oeste_k={k}"] = parcela_faltante(v, oeste)
             pls["oraculo"] = plano(v, TAU, BETA)
             for m in ["D", "C", "P", "oraculo"]:
                 out[f"oeste_k={k}|por_base|{m}"] = resumo(pls[m], sim(v, pls[m]))
             print("oeste k", k, flush=True)
+        out["parcela_base"] = parcela_faltante(lam["C"], oeste)
         aum = []
         for r in range(P["R"]):
             o = np.ones(P["R"]); o[r] = 3.0
@@ -385,4 +475,4 @@ def main(etapas):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["disp", "suav", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios"])
+    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios"])

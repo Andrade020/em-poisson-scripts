@@ -179,7 +179,7 @@ class Rede:
 
 
 def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=None,
-            limiar=15.0):
+            limiar=15.0, fator_vel=1.0, fator_noite=1.0):
     """Simula a escala c sob a demanda lam (por hora); tau = tempo ocupado medio total para
     despacho pela propria base (o residual tem media tau - viagem propria media)."""
     rng = np.random.default_rng(seed)
@@ -230,11 +230,14 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
         for b in rede.ordem[r][p]:
             if livre[b] > 0:
                 livre[b] -= 1
-                viagem_h = rede.tt[r][p, b] / 60.0
+                hora = (agora % 24.0)
+                fv = fator_vel * (fator_noite if hora < 6.0 else 1.0)
+                tt_min = 2.0 + (rede.tt[r][p, b] - 2.0) / fv        # 2 min de saida + direcao
+                viagem_h = tt_min / 60.0
                 ocup = viagem_h + resid[i]
                 heapq.heappush(ev, (agora + ocup, int(b)))
                 if tempos[i] >= t0_med and tempos[i] < t_fim_ch:
-                    resp[i] = (agora - tempos[i]) * 60.0 + rede.tt[r][p, b]
+                    resp[i] = (agora - tempos[i]) * 60.0 + tt_min
                     propria[i] = (b == r)
                     esperou[i] = esperando
                     espera[i] = (agora - tempos[i]) * 60.0
@@ -302,4 +305,5 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
         frac_propria_base=float(propria[m].mean()),
         pior_regiao_frac_ate_15min=float(frac_r.min()),
         pior_regiao=int(np.argmin(frac_r)),
+        frac_regiao=np.where(cnt > 0, bom / np.maximum(cnt, 1), np.nan).tolist(),
     )
