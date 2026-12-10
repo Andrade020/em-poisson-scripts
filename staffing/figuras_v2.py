@@ -54,7 +54,7 @@ for b in [0.5, 0.3, 0.1, 0.01]:
     for nome, dy in [("C", 6)]:
         s = fr[f"beta={b}|{nome}"]
         ax.annotate(f"$\\beta$={b:g}", (s["horas"] / 1000, 100 * s["frac_ate_15min"]),
-                    xytext=(4, dy), textcoords="offset points", fontsize=7, color=TXT2)
+                    xytext=(5, -9), textcoords="offset points", fontsize=7, color=TXT2)
 ax.set_xlabel("ambulance-hours per week (thousands)")
 ax.set_ylabel("calls reached within 15 min (%)")
 ax.grid(axis="y", color="#e6e6e6", lw=0.6)
@@ -82,6 +82,13 @@ x0 = (blon.max() - 0.02) * rd.KX - 10 / rd.KM_GRAU
 y0 = blat.min() - 0.03
 ax.plot([x0, x0 + 10 / rd.KM_GRAU], [y0, y0], color=TXT, lw=1.5)
 ax.text(x0 + 5 / rd.KM_GRAU, y0 + 0.006, "10 km", ha="center", fontsize=7, color=TXT)
+# regiao W (base mais a oeste) e limite da zona oeste usada nos cenarios
+from rio_v2_exp import ZONA_OESTE_LON
+iw = 8
+ax.annotate("W", (blon[iw] * rd.KX, blat[iw]), xytext=(-9, 4), textcoords="offset points",
+            fontsize=8, color=TXT, fontweight="bold")
+ax.axvline(ZONA_OESTE_LON * rd.KX, color=TXT2, lw=0.8, ls="--")
+ax.text(ZONA_OESTE_LON * rd.KX - 0.004, blat.max() + 0.01, "west zone", ha="right", fontsize=7, color=TXT2)
 for s_ in ax.spines.values():
     s_.set_visible(False)
 cb = fig.colorbar(sc, ax=ax, shrink=0.8, pad=0.01)

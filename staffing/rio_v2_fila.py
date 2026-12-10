@@ -179,7 +179,7 @@ class Rede:
 
 
 def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=None,
-            limiar=15.0, fator_vel=1.0, fator_noite=1.0):
+            limiar=15.0, fator_vel=1.0, fator_noite=1.0, retorno=False):
     """Simula a escala c sob a demanda lam (por hora); tau = tempo ocupado medio total para
     despacho pela propria base (o residual tem media tau - viagem propria media)."""
     rng = np.random.default_rng(seed)
@@ -188,6 +188,9 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
         raise ValueError("escala sem nenhuma ambulancia e demanda positiva")
     H = W * 0.5
     tau_res = max(tau - rede.viagem_propria_media_h, 0.05)
+    # viagem propria media por regiao (min), para o retorno extra dos despachos entre bases
+    propria_r = np.array([rede.tt[r][:, r].mean() if rede.tt[r] is not None else 0.0
+                          for r in range(len(rede.tt))])
     if dist == "exp":
         amostra_s = lambda n: rng.exponential(tau_res, n)
     elif dist == "det":
@@ -235,6 +238,9 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
                 tt_min = 2.0 + (rede.tt[r][p, b] - 2.0) / fv        # 2 min de saida + direcao
                 viagem_h = tt_min / 60.0
                 ocup = viagem_h + resid[i]
+                if retorno and b != r:
+                    # a volta para a base b e mais longa que a volta media para a propria base
+                    ocup += max(tt_min - propria_r[r], 0.0) / 60.0
                 heapq.heappush(ev, (agora + ocup, int(b)))
                 if tempos[i] >= t0_med and tempos[i] < t_fim_ch:
                     resp[i] = (agora - tempos[i]) * 60.0 + tt_min
@@ -298,6 +304,8 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
         resp_media_min=float(rt.mean()),
         resp_p90_min=float(np.quantile(rt, 0.9)),
         frac_ate_10min=float((rt <= 10).mean()),
+        frac_ate_15min_madrugada=float((rt[(tempos[m] % 24.0) < 6.0] <= limiar).mean()),
+        frac_ate_15min_dia=float((rt[((tempos[m] % 24.0) >= 8.0) & ((tempos[m] % 24.0) < 20.0)] <= limiar).mean()),
         frac_ate_15min=float((rt <= limiar).mean()),
         frac_fila=float(esperou[m].mean()),
         espera_media_min=float(espera[m].mean()),

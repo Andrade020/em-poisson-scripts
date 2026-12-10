@@ -57,6 +57,11 @@ pts = np.zeros(200)
 rede1 = Rede(pts, pts, np.zeros(200, int), np.array([0.0]), np.array([0.0]), dist_plana)
 t0 = time.time()
 res = simular(lam, np.full((1, 336), 5), rede1, tau=1.0, semanas=40, seed=3)
+# rodada longa (5 x 400 semanas): a ocupacao e 2 min fixos + residual exponencial, entao o
+# sistema e M/G/5 com CV um pouco abaixo de 1 e a probabilidade de espera fica perto de Erlang C
+longas = [simular(lam, np.full((1, 336), 5), rede1, tau=1.0, semanas=400, seed=10 + k)["frac_fila"] for k in range(5)]
+out["sim_frac_fila_longa_media"] = float(np.mean(longas))
+out["sim_frac_fila_longa_dp"] = float(np.std(longas, ddof=1))
 out["sim_seg"] = round(time.time() - t0, 2)
 # tempo ocupado = viagem (2 min) + residual com media 1 h - 2 min => media 1 h: M/M/5 aprox.
 out["sim_frac_fila"] = res["frac_fila"]

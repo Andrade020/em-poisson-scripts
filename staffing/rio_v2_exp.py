@@ -21,7 +21,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 import rio_v2_dados as rd
-from rio_v2_fila import plano, plano_turnos, Rede, simular
+from rio_v2_fila import plano, plano_turnos, Rede, simular, repartir
 
 SEED = 20261210
 TAU, BETA = 1.0, 0.05
@@ -414,6 +414,76 @@ def main(etapas):
                                     pico_C=int(c1.sum(0).max()), pico_Cagrup=int(c2.sum(0).max()))
         out["max_dif_rel_taxa"] = float(np.abs(lamCp.sum() / lam["C"].sum() - 1))
         salvar("prioridade_agrupada", out)
+
+    if "r9" in etapas:
+        b = 0.30
+        out = {}
+        oeste = P["blon"] < ZONA_OESTE_LON
+        dmed = np.array([np.median(P["ev"].dist[P["ev"].r == r]) for r in range(P["R"])])
+        peri = dmed >= np.quantile(dmed, 2 / 3)
+        base = P["M1"] / (P["N"] * rd.DT)
+        m0 = P["M0"] / (P["N"] * rd.DT)
+
+        def verdade_odds(o):
+            peso = base * o[None, :, None]
+            aloc = peso / np.maximum(peso.sum(1, keepdims=True), 1e-12)
+            return (base + aloc * m0[:, None, :]).sum(0)
+
+        cenas = {"base": lam["C"], "oeste5": verdade_odds(np.where(oeste, 5.0, 1.0)),
+                 "periferia5": verdade_odds(np.where(peri, 5.0, 1.0))}
+        estim = {"D": lam["D"], "C": lam["C"], "P": lam["P"]}
+        for nome, v in cenas.items():
+            corac = plano(v, TAU, b)
+            frota = corac.sum(0)                       # ambulancias por meia hora
+            h_alvo = corac.sum() * 0.5
+            for m, lm in list(estim.items()) + [("verdade", v)]:
+                c = repartir(frota, lm, TAU)
+                out[f"frota_fixa|{nome}|{m}"] = resumo(c, sim(v, c))
+            if nome != "base":
+                out[f"horas_mnar|{nome}|verdade"] = resumo(corac, sim(v, corac))
+                for m, lm in estim.items():
+                    lo, hi = 0.005, 0.95
+                    for _ in range(30):
+                        mid = 0.5 * (lo + hi)
+                        if plano(lm, TAU, mid).sum() * 0.5 > h_alvo:
+                            lo = mid
+                        else:
+                            hi = mid
+                    bm = min((abs(plano(lm, TAU, x).sum() * 0.5 - h_alvo), x) for x in (lo, hi))[1]
+                    c = plano(lm, TAU, bm)
+                    out[f"horas_mnar|{nome}|{m}"] = dict(beta=bm, **resumo(c, sim(v, c)))
+            print("r9 cenario", nome, flush=True)
+        # sensibilidade dupla de despacho (localizadas dL, sem local dU), planos D e C fixos
+        pls = {m: plano(lam[m], TAU, b) for m in "DC"}
+        for dL in [0.7, 0.85, 1.0]:
+            for dU in [0.0, 0.5, 1.0]:
+                v = dL * lam["D"] + dU * (lam["C"] - lam["D"])
+                for m in "DC":
+                    out[f"despacho2|dL={dL}|dU={dU}|{m}"] = resumo(pls[m], sim(v, pls[m]))
+        # viagem de volta
+        for bb in [0.20, 0.30]:
+            for m in "DC":
+                c = plano(lam[m], TAU, bb)
+                out[f"retorno|beta={bb}|{m}"] = resumo(c, sim(lam["C"], c, retorno=True))
+        salvar("r9", out)
+        print("r9 ok", flush=True)
+
+    if "r9b" in etapas:
+        out = {}
+        for bb in [0.05, 0.20, 0.30]:
+            for m in "DGC":
+                c0 = plano(lam[m], TAU, bb)
+                out[f"perbase|beta={bb}|{m}"] = resumo(c0, sim(lam["C"], c0))
+                c = repartir(c0.sum(0), lam[m], TAU)
+                out[f"proporcional|beta={bb}|{m}"] = resumo(c, sim(lam["C"], c))
+        for bb in [0.20, 0.30]:
+            for m in "DC":
+                c0 = plano(lam[m], 2.0, bb)
+                out[f"perbase_tau2|beta={bb}|{m}"] = resumo(c0, sim(lam["C"], c0, tau=2.0))
+                c = repartir(c0.sum(0), lam[m], 2.0)
+                out[f"proporcional_tau2|beta={bb}|{m}"] = resumo(c, sim(lam["C"], c, tau=2.0))
+        salvar("r9b", out)
+        print("r9b ok", flush=True)
 
     if "cenarios" in etapas:
         out = {}

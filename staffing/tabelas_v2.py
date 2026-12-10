@@ -332,6 +332,72 @@ for c_, nome in enumerate(["Zero", "Um", "Dois"]):
     put(f"nPrioSem{nome}", pct(M0c[c_] / M0c.sum(), 0)); put(f"nPrioCom{nome}", pct(M1c[c_] / M1c.sum(), 0))
     put(f"nPPrio{nome}", pct(M0c[c_] / (M0c[c_] + M1c[c_]), 0))
 
+# --- rodada 4 dos pareceres externos: alocacao proporcional, orcamento fixo, despacho duplo, retorno
+r9, r9b = J("rio_v2_r9"), J("rio_v2_r9b")
+q = lambda o: o["frac_ate_15min"]
+w = lambda o: o["frac_regiao"][REGIAO_FIXA]
+r1 = lambda x: float(_arred(100 * x, 1))
+linhas, gper, gpro = [], [], []
+for tau_, suf in [(1, ""), (2, "_tau2")]:
+    for bb in [0.2, 0.3]:
+        e = {m: (r9b[f"perbase{suf}|beta={bb}|{m}"], r9b[f"proporcional{suf}|beta={bb}|{m}"]) for m in "DC"}
+        gper.append(r1(q(e["C"][0])) - r1(q(e["D"][0]))); gpro.append(r1(q(e["C"][1])) - r1(q(e["D"][1])))
+        linhas.append(" & ".join([f"{tau_}", f"{int(100 * bb)}\\%", f(e["D"][0]["horas"], 0), f(e["C"][0]["horas"], 0),
+                                  pct(q(e["D"][0])), pct(q(e["C"][0])), pct(q(e["D"][1])), pct(q(e["C"][1]))]) + r" \\")
+open(f"{OUT}/tab_proporcional.tex", "w").write("\n".join(linhas) + "\n")
+put("nPropGapMin", f"{min(gpro):.1f}"); put("nPropGapMax", f"{max(gpro):.1f}")
+put("nPerGapMin", f"{min(gper):.1f}"); put("nPerGapMax", f"{max(gper):.1f}")
+# perda com beta = 30% em todas as variantes (regra por base ou proporcional, tau = 1 ou 2 h)
+g30 = [x for i, x in enumerate(gper + gpro) if i % 2 == 1]
+put("nTrintaGapMin", f"{_arred(min(g30), 0)}"); put("nTrintaGapMax", f"{_arred(max(g30), 0)}")
+put("nValB", f(sv["desvio_validacao"]["B"], 0))
+put("nValS", f(sv["desvio_validacao"][f"{sv['escolha']['modo']}|{sv['escolha']['omega']}"], 0))
+put("nPropTresD", pct(q(r9b["proporcional|beta=0.3|D"]))); put("nPropTresC", pct(q(r9b["proporcional|beta=0.3|C"])))
+put("nPropDoisTresD", pct(q(r9b["proporcional_tau2|beta=0.3|D"]))); put("nPropDoisTresC", pct(q(r9b["proporcional_tau2|beta=0.3|C"])))
+ganho = [r1(q(r9b[f"proporcional{suf}|beta={bb}|{m}"])) - r1(q(r9b[f"perbase{suf}|beta={bb}|{m}"]))
+         for suf in ["", "_tau2"] for bb in [0.2, 0.3] for m in "DC"]
+put("nPropGanhoMin", f"{min(ganho):.1f}"); put("nPropGanhoMax", f"{max(ganho):.1f}")
+# G contra C de madrugada (regra por base, beta = 30%)
+for m in "GC":
+    put(f"nNoite{m}", pct(r9b[f"perbase|beta=0.3|{m}"]["frac_ate_15min_madrugada"]))
+    put(f"nDiaTrinta{m}", pct(r9b[f"perbase|beta=0.3|{m}"]["frac_ate_15min_dia"]))
+    put(f"nQTrinta{m}", pct(q(r9b[f"perbase|beta=0.3|{m}"])))
+# mesmo orcamento: frota fixa por meia hora e horas iguais (beta = 30%)
+nomes = {"base": "location-independent", "oeste5": "west zone, odds 5", "periferia5": "periphery, odds 5"}
+lin = []
+for cen in ["base", "oeste5", "periferia5"]:
+    cel = []
+    for m in ["D", "C", "P", "verdade"]:
+        o = r9[f"frota_fixa|{cen}|{m}"]
+        cel.append(f"{pct(q(o))} ({pct(w(o))})")
+    lin.append(f"{nomes[cen]} & same fleet each half hour & {f(r9[f'frota_fixa|{cen}|C']['horas'], 0)} & " + " & ".join(cel) + r" \\")
+    if cen != "base":
+        cel = []
+        for m in ["D", "C", "P", "verdade"]:
+            o = r9[f"horas_mnar|{cen}|{m}"]
+            cel.append(f"{pct(q(o))} ({pct(w(o))})")
+        lin.append(f" & same weekly hours & {f(r9[f'horas_mnar|{cen}|verdade']['horas'], 0)} & " + " & ".join(cel) + r" \\")
+open(f"{OUT}/tab_orcamento.tex", "w").write("\n".join(lin) + "\n")
+gff = [r1(q(r9[f"frota_fixa|{c_}|verdade"])) - r1(q(r9[f"frota_fixa|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
+ghm = [r1(q(r9[f"horas_mnar|{c_}|verdade"])) - r1(q(r9[f"horas_mnar|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
+put("nFixaGapMin", f"{min(gff):.1f}"); put("nFixaGapMax", f"{max(gff):.1f}")
+put("nHmGapMin", f"{min(ghm):.1f}"); put("nHmGapMax", f"{max(ghm):.1f}")
+put("nFixaBaseDif", f"{abs(r1(q(r9['frota_fixa|base|D'])) - r1(q(r9['frota_fixa|base|C']))):.1f}")
+# despacho duplo: diferenca C - D
+gd = [r1(q(r9[f"despacho2|dL={a}|dU={b}|C"])) - r1(q(r9[f"despacho2|dL={a}|dU={b}|D"]))
+      for a in [0.7, 0.85, 1.0] for b in [0.0, 0.5, 1.0]]
+put("nDuploMin", f"{min(gd):.1f}"); put("nDuploMax", f"{max(gd):.1f}")
+put("nDuploBaixoD", pct(q(r9["despacho2|dL=0.7|dU=0.0|D"]))); put("nDuploBaixoC", pct(q(r9["despacho2|dL=0.7|dU=0.0|C"])))
+# viagem de volta
+for bb, nm in [(0.2, "Dois"), (0.3, "Tres")]:
+    put(f"nRet{nm}D", pct(q(r9[f"retorno|beta={bb}|D"]))); put(f"nRet{nm}C", pct(q(r9[f"retorno|beta={bb}|C"])))
+# instabilidade com beta = 50% e tau = 2 h
+ft2 = J("rio_v2_fronteira_tau2")
+put("nCinqDoisUtD", f"{ft2['beta=0.5|D']['utilizacao']:.2f}"); put("nCinqDoisUtC", f"{ft2['beta=0.5|C']['utilizacao']:.2f}")
+put("nCinqDoisFilaC", pct(ft2["beta=0.5|C"]["frac_fila"], 0))
+vf = json.load(open("resultados_verifica_v2.json", encoding="utf-8"))
+put("nMMcSim", f"{vf['sim_frac_fila_longa_media']:.3f}"); put("nMMcTeo", f"{vf['erlangC_teorico']:.3f}")
+
 import rio_v2_exp as X
 _P = X.preparar()
 put("nOwnTravel", f"{X.rede_de(_P).viagem_propria_media_h * 60:.1f}")
