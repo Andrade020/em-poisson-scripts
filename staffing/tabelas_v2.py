@@ -337,52 +337,64 @@ r9, r9b = J("rio_v2_r9"), J("rio_v2_r9b")
 q = lambda o: o["frac_ate_15min"]
 w = lambda o: o["frac_regiao"][REGIAO_FIXA]
 r1 = lambda x: float(_arred(100 * x, 1))
+r10 = J("rio_v2_r10")
+pior = lambda o: min(o["frac_regiao"])
 linhas, gper, gpro = [], [], []
 for tau_, suf in [(1, ""), (2, "_tau2")]:
     for bb in [0.2, 0.3]:
-        e = {m: (r9b[f"perbase{suf}|beta={bb}|{m}"], r9b[f"proporcional{suf}|beta={bb}|{m}"]) for m in "DC"}
+        e = {m: (r9b[f"perbase{suf}|beta={bb}|{m}"], r10[f"piso|tau={float(tau_)}|beta={bb}|{m}"]) for m in "DC"}
         gper.append(r1(q(e["C"][0])) - r1(q(e["D"][0]))); gpro.append(r1(q(e["C"][1])) - r1(q(e["D"][1])))
-        linhas.append(" & ".join([f"{tau_}", f"{int(100 * bb)}\\%", f(e["D"][0]["horas"], 0), f(e["C"][0]["horas"], 0),
-                                  pct(q(e["D"][0])), pct(q(e["C"][0])), pct(q(e["D"][1])), pct(q(e["C"][1]))]) + r" \\")
+        cel = [f"{pct(q(e[m][k]))} ({pct(pior(e[m][k]), 0)})" for k in (0, 1) for m in "DC"]
+        linhas.append(" & ".join([f"{tau_}", f"{int(100 * bb)}\\%", f(e["D"][0]["horas"], 0), f(e["C"][0]["horas"], 0)] + cel) + r" \\")
 open(f"{OUT}/tab_proporcional.tex", "w").write("\n".join(linhas) + "\n")
-put("nPropGapMin", f"{min(gpro):.1f}"); put("nPropGapMax", f"{max(gpro):.1f}")
+put("nPisoGapMin", f"{min(gpro):.1f}"); put("nPisoGapMax", f"{max(gpro):.1f}")
 put("nPerGapMin", f"{min(gper):.1f}"); put("nPerGapMax", f"{max(gper):.1f}")
-# perda com beta = 30% em todas as variantes (regra por base ou proporcional, tau = 1 ou 2 h)
+# perda com beta = 30% nas duas regras e nos dois tempos de ocupacao
 g30 = [x for i, x in enumerate(gper + gpro) if i % 2 == 1]
 put("nTrintaGapMin", f"{_arred(min(g30), 0)}"); put("nTrintaGapMax", f"{_arred(max(g30), 0)}")
+put("nTodosGapMin", f"{min(gper + gpro):.1f}"); put("nTodosGapMax", f"{max(gper + gpro):.1f}")
 put("nValB", f(sv["desvio_validacao"]["B"], 0))
 put("nValS", f(sv["desvio_validacao"][f"{sv['escolha']['modo']}|{sv['escolha']['omega']}"], 0))
-put("nPropTresD", pct(q(r9b["proporcional|beta=0.3|D"]))); put("nPropTresC", pct(q(r9b["proporcional|beta=0.3|C"])))
-put("nPropDoisTresD", pct(q(r9b["proporcional_tau2|beta=0.3|D"]))); put("nPropDoisTresC", pct(q(r9b["proporcional_tau2|beta=0.3|C"])))
-ganho = [r1(q(r9b[f"proporcional{suf}|beta={bb}|{m}"])) - r1(q(r9b[f"perbase{suf}|beta={bb}|{m}"]))
-         for suf in ["", "_tau2"] for bb in [0.2, 0.3] for m in "DC"]
-put("nPropGanhoMin", f"{min(ganho):.1f}"); put("nPropGanhoMax", f"{max(ganho):.1f}")
+put("nPisoTresD", pct(q(r10["piso|tau=1.0|beta=0.3|D"]))); put("nPisoTresC", pct(q(r10["piso|tau=1.0|beta=0.3|C"])))
+put("nPisoDoisTresD", pct(q(r10["piso|tau=2.0|beta=0.3|D"]))); put("nPisoDoisTresC", pct(q(r10["piso|tau=2.0|beta=0.3|C"])))
+put("nSemPisoMin", pct(min(pior(r9b[k]) for k in r9b if k.startswith("proporcional")), 0))
+put("nSemPisoMax", pct(max(pior(r9b[k]) for k in r9b if k.startswith("proporcional")), 0))
+put("nPerPiorMin", pct(min(pior(r9b[k]) for k in r9b if k.startswith("perbase")), 0))
 # G contra C de madrugada (regra por base, beta = 30%)
 for m in "GC":
     put(f"nNoite{m}", pct(r9b[f"perbase|beta=0.3|{m}"]["frac_ate_15min_madrugada"]))
     put(f"nDiaTrinta{m}", pct(r9b[f"perbase|beta=0.3|{m}"]["frac_ate_15min_dia"]))
     put(f"nQTrinta{m}", pct(q(r9b[f"perbase|beta=0.3|{m}"])))
-# mesmo orcamento: frota fixa por meia hora e horas iguais (beta = 30%)
+# cobertura que o planejador espera (plano D sob a demanda D)
+put("nCrerTresD", pct(q(r10["acreditada|beta=0.3|D_sob_D"]))); put("nCrerCincoD", pct(q(r10["acreditada|beta=0.05|D_sob_D"])))
+# planos refeitos para a demanda de despacho de cada cenario (beta = 30%)
+for nome, mac_ in [("dL=1|dU=0.5", "Meio"), ("dL=0.85|dU=0.5", "Ambos"), ("dL=0.7|dU=0", "Baixo"), ("dL=1|dU=0.5noite,1dia", "Noite")]:
+    o = r10[f"refeito|{nome}|refeito"]
+    put(f"nRef{mac_}H", f(o["horas"], 0)); put(f"nRef{mac_}Q", pct(q(o)))
+    put(f"nRef{mac_}QD", pct(q(r10[f"refeito|{nome}|D"]))); put(f"nRef{mac_}QC", pct(q(r10[f"refeito|{nome}|C"])))
+put("nHorasTresD", f(r10["refeito|dL=1|dU=0.5|D"]["horas"], 0)); put("nHorasTresC", f(r10["refeito|dL=1|dU=0.5|C"]["horas"], 0))
+# mesmo orcamento: frota fixa por meia hora (com piso) e horas iguais (beta = 30%)
 nomes = {"base": "location-independent", "oeste5": "west zone, odds 5", "periferia5": "periphery, odds 5"}
 lin = []
 for cen in ["base", "oeste5", "periferia5"]:
     cel = []
     for m in ["D", "C", "P", "verdade"]:
-        o = r9[f"frota_fixa|{cen}|{m}"]
-        cel.append(f"{pct(q(o))} ({pct(w(o))})")
-    lin.append(f"{nomes[cen]} & same fleet each half hour & {f(r9[f'frota_fixa|{cen}|C']['horas'], 0)} & " + " & ".join(cel) + r" \\")
+        o = r10[f"frota_fixa_piso|{cen}|{m}"]
+        cel.append(f"{pct(q(o))} ({pct(w(o), 0)}, {pct(pior(o), 0)})")
+    lin.append(f"{nomes[cen]} & same fleet & {f(r10[f'frota_fixa_piso|{cen}|C']['horas'], 0)} & " + " & ".join(cel) + r" \\")
     if cen != "base":
         cel = []
         for m in ["D", "C", "P", "verdade"]:
             o = r9[f"horas_mnar|{cen}|{m}"]
-            cel.append(f"{pct(q(o))} ({pct(w(o))})")
-        lin.append(f" & same weekly hours & {f(r9[f'horas_mnar|{cen}|verdade']['horas'], 0)} & " + " & ".join(cel) + r" \\")
+            cel.append(f"{pct(q(o))} ({pct(w(o), 0)}, {pct(pior(o), 0)})")
+        lin.append(f" & same hours & {f(r9[f'horas_mnar|{cen}|verdade']['horas'], 0)} & " + " & ".join(cel) + r" \\")
 open(f"{OUT}/tab_orcamento.tex", "w").write("\n".join(lin) + "\n")
-gff = [r1(q(r9[f"frota_fixa|{c_}|verdade"])) - r1(q(r9[f"frota_fixa|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
+gff = [r1(q(r10[f"frota_fixa_piso|{c_}|verdade"])) - r1(q(r10[f"frota_fixa_piso|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
 ghm = [r1(q(r9[f"horas_mnar|{c_}|verdade"])) - r1(q(r9[f"horas_mnar|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
 put("nFixaGapMin", f"{min(gff):.1f}"); put("nFixaGapMax", f"{max(gff):.1f}")
 put("nHmGapMin", f"{min(ghm):.1f}"); put("nHmGapMax", f"{max(ghm):.1f}")
-put("nFixaBaseDif", f"{abs(r1(q(r9['frota_fixa|base|D'])) - r1(q(r9['frota_fixa|base|C']))):.1f}")
+put("nOrcGapMin", f"{_arred(min(gff + ghm), 0)}"); put("nOrcGapMax", f"{_arred(max(gff + ghm), 0)}")
+put("nFixaBaseDif", f"{abs(r1(q(r10['frota_fixa_piso|base|D'])) - r1(q(r10['frota_fixa_piso|base|C']))):.1f}")
 # despacho duplo: diferenca C - D
 gd = [r1(q(r9[f"despacho2|dL={a}|dU={b}|C"])) - r1(q(r9[f"despacho2|dL={a}|dU={b}|D"]))
       for a in [0.7, 0.85, 1.0] for b in [0.0, 0.5, 1.0]]
@@ -397,6 +409,33 @@ put("nCinqDoisUtD", f"{ft2['beta=0.5|D']['utilizacao']:.2f}"); put("nCinqDoisUtC
 put("nCinqDoisFilaC", pct(ft2["beta=0.5|C"]["frac_fila"], 0))
 vf = json.load(open("resultados_verifica_v2.json", encoding="utf-8"))
 put("nMMcSim", f"{vf['sim_frac_fila_longa_media']:.3f}"); put("nMMcTeo", f"{vf['erlangC_teorico']:.3f}")
+
+# mascaramento de chamadas datadas de 2016, avaliacao na demanda localizada de 2017
+mk = J("rio_v2_mascara")
+mq = lambda L: float(np.mean([x["frac_ate_15min"] for x in L]))
+rot = {"aleatorio": "independent of location", "longe_na_regiao": "farther half of each region, odds 5",
+       "oeste": "west zone, odds 5"}
+lin, sds = [], []
+for ref, suf in [("2017r", ""), ("2017", "Bruto")]:
+    put(f"nMascCompleto{suf}", pct(mq(mk[f"beta=0.3|completo|{ref}"])))
+    put(f"nMascCompletoCinco{suf}", pct(mq(mk[f"beta=0.05|completo|{ref}"])))
+for mec, nm in [("aleatorio", "Alea"), ("longe_na_regiao", "Longe"), ("oeste", "Oeste")]:
+    cel = [pct(np.mean([mk[f"pmedio|{mec}|{k}"] for k in range(5)]), 0) + r"\%"]
+    for bb in [0.05, 0.3]:
+        for pl in "DC":
+            v = [mq(mk[f"beta={bb}|{mec}|{k}|{pl}|2017r"]) for k in range(5)]
+            sds.append(np.std(v, ddof=1))
+            cel.append(pct(np.mean(v)))
+            if bb == 0.3:
+                put(f"nMasc{nm}{pl}", pct(np.mean(v)))
+                put(f"nMasc{nm}{pl}Bruto", pct(np.mean([mq(mk[f"beta=0.3|{mec}|{k}|{pl}|2017"]) for k in range(5)])))
+    lin.append(rot[mec] + " & " + " & ".join(cel) + r" \\")
+full = [pct(mq(mk[f"beta={bb}|completo|2017r"])) for bb in [0.05, 0.3]]
+lin.append(r"\midrule" + "\n" + r"all locations kept & -- & \multicolumn{2}{c}{" + full[0]
+           + r"} & \multicolumn{2}{c}{" + full[1] + r"} \\")
+open(f"{OUT}/tab_mascara.tex", "w").write("\n".join(lin) + "\n")
+put("nMascSdMax", pct(max(sds), 1))
+put("nMascPerdidasMax", pct(max(mk[k] for k in mk if k.startswith("perdidas")), 2))
 
 import rio_v2_exp as X
 _P = X.preparar()

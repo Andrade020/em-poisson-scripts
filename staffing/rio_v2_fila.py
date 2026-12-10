@@ -122,9 +122,10 @@ def frota_conjunta(lam_total, tau, alpha, dist="exp"):
     return servidores_espera(m, alpha).reshape(W, SUB).max(axis=1)
 
 
-def repartir(frota, lam, tau, dist="exp"):
+def repartir(frota, lam, tau, dist="exp", piso=0):
     """Reparte a frota de cada meia hora entre as bases pela carga MOL de cada regiao
-    (maiores restos). Mesma regra para qualquer estimativa."""
+    (maiores restos). Mesma regra para qualquer estimativa. Com piso=1, cada regiao com
+    carga positiva recebe antes uma ambulancia (se a frota der; senao, as de maior carga)."""
     m = carga_mol(lam, tau, dist).reshape(lam.shape[0], lam.shape[1], SUB).mean(axis=2)
     R, W = lam.shape
     out = np.zeros((R, W), int)
@@ -133,12 +134,19 @@ def repartir(frota, lam, tau, dist="exp"):
         tot = m[:, w].sum()
         if K == 0 or tot <= 0:
             continue
+        if piso:
+            pos = np.flatnonzero(m[:, w] > 0)
+            if K <= pos.size:
+                out[pos[np.argsort(-m[pos, w])[:K]], w] = 1
+                continue
+            out[pos, w] = 1
+            K -= pos.size
         q = K * m[:, w] / tot
         base = np.floor(q).astype(int)
         resto = K - base.sum()
         ordem = np.argsort(-(q - base))
         base[ordem[:resto]] += 1
-        out[:, w] = base
+        out[:, w] += base
     return out
 
 

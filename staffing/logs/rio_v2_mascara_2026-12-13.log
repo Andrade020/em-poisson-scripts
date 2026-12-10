@@ -1,0 +1,18 @@
+dados: R=34, p_bar=0.2819, viagem propria media=6.95 min, nivel C=3056.0
+mascara aleatorio 0 0.247
+mascara aleatorio 1 0.248
+mascara aleatorio 2 0.247
+mascara aleatorio 3 0.248
+mascara aleatorio 4 0.243
+mascara longe_na_regiao 0 0.41
+mascara longe_na_regiao 1 0.412
+mascara longe_na_regiao 2 0.411
+mascara longe_na_regiao 3 0.411
+mascara longe_na_regiao 4 0.408
+mascara oeste 0 0.342
+mascara oeste 1 0.343
+mascara oeste 2 0.34
+mascara oeste 3 0.341
+mascara oeste 4 0.337
+mascara ok
+tempo total 632 s

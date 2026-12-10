@@ -24,8 +24,9 @@ From this folder, with Python 3.10, NumPy, SciPy, pandas and matplotlib:
 export LASPATED=/path/to/LASPATED_Replication   # default: ./LASPATED_Replication
 export SAIDA=out                                  # where tables, macros and figures go
 python verifica_v2.py                             # checks of the queueing code (~1 min)
-python rio_v2_exp.py                              # all stages (~10 min on a laptop)
-python rio_v2_exp.py fronteira_tau2 pares_tau2    # busy time of 2 h (~2 min)
+python rio_v2_exp.py                              # all stages at tau = 1 h (~1 h on a laptop)
+python rio_v2_exp.py fronteira_tau2               # busy time of 2 h (run separately)
+python rio_v2_exp.py pares_tau2                   # busy time of 2 h (run separately)
 python tabelas_v2.py                              # numbers and tables -> $SAIDA
 python figuras_v2.py                              # figures -> $SAIDA
 ```
@@ -43,7 +44,7 @@ Chicago Data Portal "Crimes - 2001 to Present" file; copies are included here.
 | `rio_v2_dados.py` | data loading; nearest-base assignment of each located call; exposures |
 | `rio_v2_fila.py` | Erlang loss/delay formulas, modified offered load, staffing rules, discrete-event simulation |
 | `verifica_v2.py` | independent checks of the queueing code -> `resultados_verifica_v2.json` |
-| `rio_v2_exp.py` | all experiments; stages `disp suav principal sens delta delta_fino fronteira fronteira_tau2 pares pares_tau2 apertado viagem turnos30 prioridade_agrupada dispersao cenarios r9 r9b` -> `resultados_rio_v2_<stage>.json`, `rio_v2_planos.npz` |
+| `rio_v2_exp.py` | all experiments; stages `disp suav principal sens delta delta_fino fronteira fronteira_tau2 pares pares_tau2 apertado viagem turnos30 prioridade_agrupada dispersao cenarios r9 r9b r10 mascara` -> `resultados_rio_v2_<stage>.json`, `rio_v2_planos.npz` |
 | `tabelas_v2.py` | every number and table of the manuscript -> `../paper/v2/numeros.tex`, `../paper/v2/tab_*.tex` |
 | `figuras_v2.py` | Figures 1-3 -> `../paper/v2/fig_*.pdf` |
 | `esparsidade_rio.py` | cell sparsity at the 10x10 grid resolution (needs `../dados/rio_operacional.py`) |
@@ -53,10 +54,10 @@ Chicago Data Portal "Crimes - 2001 to Present" file; copies are included here.
 
 Mapping to the manuscript: Table 1, Figure 1(b) and Figure 2 (`principal`); Table 2 (`sens`,
 `dispersao`); Table 3 and Figure 3 (`fronteira`, `fronteira_tau2`); Table 4 (`viagem`, `turnos30`);
-Table 5 (`r9b`: per-base against load-proportional allocation; also the night/day coverage of
-plans G and C); Table 6 (`pares`, `pares_tau2`); Table 7 (`apertado`; finer grid in `delta_fino`);
-Table 8 (`cenarios`, `apertado`); Table 9 (`r9`: same fleet in each half hour and same weekly hours
-under location-dependent missingness); Section 4.3, two-way dispatch shares and return travel
+Table 5 (`r9b` per-base columns and `r10` proportional columns with one ambulance per region; `r9b`
+also gives the night/day coverage of plans G and C); Table 6 (`pares`, `pares_tau2`); Table 7 (`apertado`; finer grid in `delta_fino`);
+Table 8 (`cenarios`, `apertado`); Table 9 (`r10` same fleet in each half hour, `r9` same weekly hours, under location-dependent
+missingness); Table 10 (`mascara`); rebuilt plans by dispatch share and the planner's own coverage (`r10`); Section 4.3, two-way dispatch shares and return travel
 (`r9`); pooled priorities (`prioridade_agrupada`); Section 4.5 (`suav`, `suav_nivel.py`);
 Supplementary Table S5 (`delta`); Section 5 (`perm_mnar_tipo.py` and the Chicago scripts in
 `../dados`). The `logs/` folder holds the logs of the runs reported.

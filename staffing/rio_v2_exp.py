@@ -485,6 +485,107 @@ def main(etapas):
         salvar("r9b", out)
         print("r9b ok", flush=True)
 
+    if "r10" in etapas:
+        out = {}
+        oeste = P["blon"] < ZONA_OESTE_LON
+        base = P["M1"] / (P["N"] * rd.DT)
+        m0 = P["M0"] / (P["N"] * rd.DT)
+
+        def verdade_odds(o):
+            peso = base * o[None, :, None]
+            aloc = peso / np.maximum(peso.sum(1, keepdims=True), 1e-12)
+            return (base + aloc * m0[:, None, :]).sum(0)
+
+        dmed = np.array([np.median(P["ev"].dist[P["ev"].r == r]) for r in range(P["R"])])
+        peri = dmed >= np.quantile(dmed, 2 / 3)
+        # 1. reparticao proporcional com piso de uma ambulancia por regiao com demanda
+        for tf in [1.0, 2.0]:
+            for bb in [0.20, 0.30]:
+                for m in "DC":
+                    c0 = plano(lam[m], tf, bb)
+                    c = repartir(c0.sum(0), lam[m], tf, piso=1)
+                    out[f"piso|tau={tf}|beta={bb}|{m}"] = resumo(c, sim(lam["C"], c, tau=tf))
+        cenas = {"base": lam["C"], "oeste5": verdade_odds(np.where(oeste, 5.0, 1.0)),
+                 "periferia5": verdade_odds(np.where(peri, 5.0, 1.0))}
+        for nome, v in cenas.items():
+            frota = plano(v, TAU, 0.30).sum(0)
+            for m, lm in [("D", lam["D"]), ("C", lam["C"]), ("P", lam["P"]), ("verdade", v)]:
+                c = repartir(frota, lm, TAU, piso=1)
+                out[f"frota_fixa_piso|{nome}|{m}"] = resumo(c, sim(v, c))
+        print("r10 piso ok", flush=True)
+        # 2. cobertura que o planejador espera (sob D) e a que ocorre (sob C)
+        for bb in [0.05, 0.30]:
+            c = plano(lam["D"], TAU, bb)
+            out[f"acreditada|beta={bb}|D_sob_D"] = resumo(c, sim(lam["D"], c))
+        # 3. planos refeitos para a demanda de despacho de cada cenario (beta = 30%)
+        hora = (np.arange(rd.W) % 48) / 2.0
+        noite = hora < 6.0
+        cen = {"dL=1|dU=0.5": (1.0, 0.5), "dL=0.85|dU=0.5": (0.85, 0.5), "dL=0.7|dU=0": (0.7, 0.0),
+               "dL=1|dU=0.5noite,1dia": (1.0, np.where(noite, 0.5, 1.0))}
+        for nome, (dl, du) in cen.items():
+            v = dl * lam["D"] + du * (lam["C"] - lam["D"])
+            for m, lm in [("D", lam["D"]), ("C", lam["C"]), ("refeito", v)]:
+                c = plano(lm, TAU, 0.30)
+                out[f"refeito|{nome}|{m}"] = resumo(c, sim(v, c))
+        salvar("r10", out)
+        print("r10 ok", flush=True)
+
+    if "mascara" in etapas:
+        # chamadas localizadas de 2016 com local conhecido; o local e apagado por um mecanismo
+        # escolhido; planos D, C (com p estimado das proprias chamadas apagadas) e o plano com
+        # todos os locais sao avaliados sob a demanda localizada de 2017.
+        ev = P["ev"]
+        t16 = (ev.dia < FIM_2016).to_numpy()
+        te = ((ev.dia >= FIM_2016) & (ev.dia < 731)).to_numpy()
+        e16 = ev[t16]
+        N16, Nte = rd.exposicao(ev.dia[t16]), rd.exposicao(ev.dia[te])
+        M1te = rd.contagens(ev, P["R"], te)
+        L16 = rd.contagens(ev, P["R"], t16) / (N16 * rd.DT)
+        ver17 = (M1te / (Nte * rd.DT)).sum(0)
+        # 2017 reescalado ao total de 2016 de cada prioridade (separa o mascaramento da queda de 2016 para 2017)
+        fat = L16.sum((1, 2)) / np.maximum((M1te / (Nte * rd.DT)).sum((1, 2)), 1e-12)
+        ver17r = ((M1te / (Nte * rd.DT)) * fat[:, None, None]).sum(0)
+        rede16 = rede_de(P, t16)
+        cc, rr, ww = e16.c.to_numpy(), e16.r.to_numpy(), e16.w.to_numpy()
+        p0 = np.clip(P["phat"][cc, ww], 1e-4, 1 - 1e-4)
+        dmed = np.array([np.median(e16.dist[e16.r == r]) for r in range(P["R"])])
+        ind = {"aleatorio": np.zeros(len(e16)),
+               "longe_na_regiao": (e16.dist.to_numpy() > dmed[rr]).astype(float),
+               "oeste": (P["blon"][rr] < ZONA_OESTE_LON).astype(float)}
+        out = {}
+
+        def sim17(v, c):
+            return [resumo(c, simular(v, c, rede16, TAU, semanas=SEMANAS, seed=SEED + s_)) for s_ in range(2)]
+
+        for bb in [0.05, 0.30]:
+            c = plano(L16.sum(0), TAU, bb)
+            out[f"beta={bb}|completo|2017"] = sim17(ver17, c)
+            out[f"beta={bb}|completo|2017r"] = sim17(ver17r, c)
+        for mec, x in ind.items():
+            for k in range(5):
+                rng = np.random.default_rng(1000 + k)
+                lo = np.log(p0 / (1 - p0)) + np.log(5.0) * x
+                some = rng.random(len(e16)) < 1 / (1 + np.exp(-lo))
+                M1 = np.zeros((rd.C, P["R"], rd.W))
+                np.add.at(M1, (cc[~some], rr[~some], ww[~some]), 1)
+                M0 = np.zeros((rd.C, rd.W))
+                np.add.at(M0, (cc[some], ww[some]), 1)
+                ph = M0 / np.maximum(M0 + M1.sum(1), 1)
+                b16 = M1 / (N16 * rd.DT)
+                # janela sem chamada localizada: nada a reescalar (as sem local ficam de fora)
+                fat_c = np.where(M1.sum(1) > 0, 1 / np.maximum(1 - ph, 1e-12), 0.0)
+                est = {"D": b16.sum(0), "C": (b16 * fat_c[:, None, :]).sum(0)}
+                out[f"perdidas|{mec}|{k}"] = float(M0[M1.sum(1) == 0].sum() / max(M0.sum(), 1))
+                for bb in [0.05, 0.30]:
+                    for m, lm in est.items():
+                        c = plano(lm, TAU, bb)
+                        out[f"beta={bb}|{mec}|{k}|{m}|2017"] = sim17(ver17, c)
+                        out[f"beta={bb}|{mec}|{k}|{m}|2017r"] = sim17(ver17r, c)
+                out[f"pmedio|{mec}|{k}"] = float(some.mean())
+                print("mascara", mec, k, round(float(some.mean()), 3), flush=True)
+        salvar("mascara", out)
+        print("mascara ok", flush=True)
+
     if "cenarios" in etapas:
         out = {}
         oeste = P["blon"] < ZONA_OESTE_LON
@@ -545,4 +646,4 @@ def main(etapas):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios"])
+    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios", "r9", "r9b", "r10", "mascara"])
