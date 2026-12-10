@@ -253,7 +253,7 @@ t30 = J("rio_v2_turnos30")
 put("nTurTrintaD", pct(t30["D"]["frac_ate_15min"])); put("nTurTrintaC", pct(t30["C"]["frac_ate_15min"]))
 put("nTurTrintaHD", f(t30["D"]["horas"], 0)); put("nTurTrintaHC", f(t30["C"]["horas"], 0))
 pa_ = J("rio_v2_prioridade_agrupada")
-put("nAgrupDif", pct(max(abs(pa_[k]["horas_Cagrup"] / pa_[k]["horas_C"] - 1) for k in ["beta=0.05", "beta=0.3"]), 1))
+put("nAgrupDif", pct(max(abs(pa_[k]["horas_Cagrup"] / pa_[k]["horas_C"] - 1) for k in ["beta=0.05", "beta=0.3"]), 2))
 dfn = J("rio_v2_delta_fino")
 certos = [dfn[f"delta={d}|plano_certo"]["frac_ate_15min"] for d in [0.0, 0.25, 0.5, 0.75, 1.0]]
 put("nDfCertoMin", pct(min(certos))); put("nDfCertoMax", pct(max(certos)))
@@ -261,6 +261,17 @@ put("nDfPerdaD", pct(max(dfn[f"delta={d}|plano_certo"]["frac_ate_15min"] - dfn[f
 put("nDfHorasExtraC", pct(dfn["delta=0.0|plano_C"]["horas"] / dfn["delta=0.0|plano_certo"]["horas"] - 1, 0))
 sds = [v["sd_frac_ate_15min"] for v in pr["por_base"].values()]
 put("nSdMax", pct(max(sds), 2))
+# DP entre sementes nas metas ate 30% (fronteiras, velocidades, delta, cenarios apertados)
+sdt = []
+for nome in ["rio_v2_fronteira", "rio_v2_fronteira_tau2", "rio_v2_viagem", "rio_v2_delta_fino", "rio_v2_apertado"]:
+    for k, v in J(nome).items():
+        if isinstance(v, dict) and "sd_frac_ate_15min" in v and not any(x in k for x in ["beta=0.5", "beta=0.7"]):
+            sdt.append(v["sd_frac_ate_15min"])
+put("nSdMaxApertado", pct(max(sdt), 1))
+# segunda regiao ocidental (base 6): a mais baixa do plano D em beta = 30%
+_f30D, _f30C = fr["beta=0.3|D"]["frac_regiao"], fr["beta=0.3|C"]["frac_regiao"]
+assert int(np.nanargmin(np.array(_f30D, float))) == 6
+put("nRegSeisD", pct(_f30D[6])); put("nRegSeisC", pct(_f30C[6]))
 put("nApOesteCincoC", pct(A("oeste_k=5.0|C")["frac_ate_15min"]))
 put("nApOesteCincoO", pct(A("oeste_k=5.0|oraculo")["frac_ate_15min"]))
 put("nApOesteCincoPiorC", pct(A("oeste_k=5.0|C")["pior_regiao_frac_ate_15min"]))

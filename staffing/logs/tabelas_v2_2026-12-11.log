@@ -1,4 +1,4 @@
-161 macros
+164 macros
 nCallsD 2{,}195
 nCallsC 3{,}056
 nHorasD 13{,}699
@@ -108,12 +108,15 @@ nTurTrintaD 80.2
 nTurTrintaC 85.0
 nTurTrintaHD 9{,}240
 nTurTrintaHC 10{,}764
-nAgrupDif 0.1
+nAgrupDif 0.12
 nDfCertoMin 81.9
 nDfCertoMax 82.6
 nDfPerdaD 7.3
 nDfHorasExtraC 16
 nSdMax 0.12
+nSdMaxApertado 0.4
+nRegSeisD 32.6
+nRegSeisC 44.6
 nApOesteCincoC 73.1
 nApOesteCincoO 77.1
 nApOesteCincoPiorC 33.3
