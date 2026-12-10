@@ -586,6 +586,140 @@ def main(etapas):
         salvar("mascara", out)
         print("mascara ok", flush=True)
 
+    if "r11" in etapas:
+        out = {}
+        T = 48
+        noite, dia = np.r_[0:12], np.r_[16:40]
+        idx = lambda h: np.concatenate([g * T + h for g in range(7)])
+        # A. linha de base com beta = 20% (frota proxima da do servico)
+        pl = {m: plano(lam[m], TAU, 0.20) for m in "DGCP"}
+        pl["D_turnos"], pl["C_turnos"] = plano_turnos(pl["D"]), plano_turnos(pl["C"])
+        for m, c in pl.items():
+            out[f"base20|{m}"] = resumo(c, sim(lam["C"], c))
+        hD, hC = pl["D"].sum(0), pl["C"].sum(0)
+        out["base20|deficit_noite"] = float(1 - hD[idx(noite)].sum() / hC[idx(noite)].sum())
+        out["base20|deficit_dia"] = float(1 - hD[idx(dia)].sum() / hC[idx(dia)].sum())
+        for bb in [0.05, 0.20, 0.30]:
+            for m in "DC":
+                c = plano(lam[m], TAU, bb)
+                pos = c[c > 0]
+                out[f"uma|beta={bb}|{m}"] = float((pos == 1).mean())
+        print("r11 base20 ok", flush=True)
+        # B. robustez com beta = 20%
+        for tau in [0.75, 1.5, 2.0, 3.0]:
+            for m in "DC":
+                c = plano(lam[m], tau, 0.20)
+                out[f"sens20|tau={tau}|{m}"] = resumo(c, sim(lam["C"], c, tau=tau))
+        for dist in ["lognorm", "det"]:
+            for m in "DC":
+                c = plano(lam[m], TAU, 0.20, dist=dist)
+                out[f"sens20|dist={dist}|{m}"] = resumo(c, sim(lam["C"], c, dist=dist))
+        for m in "DC":
+            c = plano(lam[m], TAU, 0.20, regra="psa")
+            out[f"sens20|regra=psa|{m}"] = resumo(c, sim(lam["C"], c))
+            c = plano(lam[m], TAU, 0.20)
+            out[f"sens20|poisson_gama|{m}"] = resumo(c, sim(lam["C"], c, k_gama=11.1))
+        print("r11 sens20 ok", flush=True)
+        # C. frota constante definida sem nenhuma estimativa, repartida por cada uma (com piso)
+        oeste = P["blon"] < ZONA_OESTE_LON
+        base = P["M1"] / (P["N"] * rd.DT)
+        m0 = P["M0"] / (P["N"] * rd.DT)
+
+        def verdade_odds(o):
+            peso = base * o[None, :, None]
+            aloc = peso / np.maximum(peso.sum(1, keepdims=True), 1e-12)
+            return (base + aloc * m0[:, None, :]).sum(0)
+
+        dmed = np.array([np.median(P["ev"].dist[P["ev"].r == r]) for r in range(P["R"])])
+        peri = dmed >= np.quantile(dmed, 2 / 3)
+        K = int(round(plano(lam["C"], TAU, 0.30).sum() * 0.5 / 168))
+        out["plana|K"] = K
+        cenas = {"base": lam["C"], "oeste5": verdade_odds(np.where(oeste, 5.0, 1.0)),
+                 "periferia5": verdade_odds(np.where(peri, 5.0, 1.0))}
+        for nome, v in cenas.items():
+            for m, lm in [("D", lam["D"]), ("C", lam["C"]), ("P", lam["P"]), ("verdade", v)]:
+                c = repartir(np.full(rd.W, K), lm, TAU, piso=1)
+                out[f"plana|{nome}|{m}"] = resumo(c, sim(v, c))
+        print("r11 plana ok", flush=True)
+        # D. caso apertado: limiares, viagem e velocidade heterogenea por base
+        for m in "DC":
+            c = plano(lam[m], TAU, 0.30)
+            out[f"apertado|{m}"] = resumo(c, sim(lam["C"], c))
+            for k in range(2):
+                fb = np.exp(np.random.default_rng(500 + k).normal(0.0, 0.3, P["R"]))
+                out[f"hetero{k}|{m}"] = resumo(c, sim(lam["C"], c, fator_base=fb))
+        salvar("r11", out)
+        print("r11 ok", flush=True)
+
+    if "mascara2" in etapas:
+        # locais conhecidos (2016) apagados com a MESMA fracao media em todos os mecanismos;
+        # cinco mascaras e cinco sementes de simulacao por mascara; referencia: 2017 localizado
+        ev = P["ev"]
+        t16 = (ev.dia < FIM_2016).to_numpy()
+        te = ((ev.dia >= FIM_2016) & (ev.dia < 731)).to_numpy()
+        e16 = ev[t16]
+        N16, Nte = rd.exposicao(ev.dia[t16]), rd.exposicao(ev.dia[te])
+        M1te = rd.contagens(ev, P["R"], te)
+        L16 = rd.contagens(ev, P["R"], t16) / (N16 * rd.DT)
+        L17 = M1te / (Nte * rd.DT)
+        fat = L16.sum((1, 2)) / np.maximum(L17.sum((1, 2)), 1e-12)
+        refs = {"2017r": (L17 * fat[:, None, None]).sum(0), "2017": L17.sum(0)}
+        rede16 = rede_de(P, t16)
+        cc, rr, ww = e16.c.to_numpy(), e16.r.to_numpy(), e16.w.to_numpy()
+        p0 = np.clip(P["phat"][cc, ww], 1e-4, 1 - 1e-4)
+        lo0 = np.log(p0 / (1 - p0))
+        alvo = float(p0.mean())
+        out = {"alvo": alvo}
+
+        def calibra(x):
+            a, b = -6.0, 6.0
+            for _ in range(60):
+                mid = 0.5 * (a + b)
+                if (1 / (1 + np.exp(-(lo0 + x + mid)))).mean() > alvo:
+                    b = mid
+                else:
+                    a = mid
+            return 0.5 * (a + b)
+
+        def sim17(v, c):
+            return [resumo(c, simular(v, c, rede16, TAU, semanas=SEMANAS, seed=SEED + s_)) for s_ in range(NSEM)]
+
+        for bb in [0.05, 0.30]:
+            c = plano(L16.sum(0), TAU, bb)
+            for rf, v in refs.items():
+                out[f"beta={bb}|completo|{rf}"] = sim17(v, c)
+        for mec in ["aleatorio", "regional", "oeste"]:
+            for k in range(5):
+                rng = np.random.default_rng(2000 + k)
+                if mec == "aleatorio":
+                    x = np.zeros(len(e16))
+                elif mec == "regional":
+                    # um terco das regioes, sorteado a cada mascara, com chance 5 vezes maior
+                    sorte = rng.permutation(P["R"]) < P["R"] // 3
+                    x = np.log(5.0) * sorte[rr]
+                else:
+                    x = np.log(5.0) * (P["blon"][rr] < ZONA_OESTE_LON)
+                lo = lo0 + x + calibra(x)
+                some = rng.random(len(e16)) < 1 / (1 + np.exp(-lo))
+                M1 = np.zeros((rd.C, P["R"], rd.W))
+                np.add.at(M1, (cc[~some], rr[~some], ww[~some]), 1)
+                M0 = np.zeros((rd.C, rd.W))
+                np.add.at(M0, (cc[some], ww[some]), 1)
+                ph = M0 / np.maximum(M0 + M1.sum(1), 1)
+                b16 = M1 / (N16 * rd.DT)
+                fat_c = np.where(M1.sum(1) > 0, 1 / np.maximum(1 - ph, 1e-12), 0.0)
+                est = {"D": b16.sum(0), "C": (b16 * fat_c[:, None, :]).sum(0)}
+                out[f"perdidas|{mec}|{k}"] = float(M0[M1.sum(1) == 0].sum() / max(M0.sum(), 1))
+                out[f"pmedio|{mec}|{k}"] = float(some.mean())
+                for bb in [0.05, 0.30]:
+                    for m, lm in est.items():
+                        c = plano(lm, TAU, bb)
+                        for rf, v in refs.items():
+                            out[f"beta={bb}|{mec}|{k}|{m}|{rf}"] = sim17(v, c)
+                print("mascara2", mec, k, round(float(some.mean()), 3), flush=True)
+        salvar("mascara2", out)
+        print("mascara2 ok", flush=True)
+
     if "cenarios" in etapas:
         out = {}
         oeste = P["blon"] < ZONA_OESTE_LON
@@ -646,4 +780,4 @@ def main(etapas):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios", "r9", "r9b", "r10", "mascara"])
+    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios", "r9", "r9b", "r10", "r11", "mascara2"])

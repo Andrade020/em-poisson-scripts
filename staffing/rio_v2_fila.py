@@ -187,7 +187,7 @@ class Rede:
 
 
 def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=None,
-            limiar=15.0, fator_vel=1.0, fator_noite=1.0, retorno=False):
+            limiar=15.0, fator_vel=1.0, fator_noite=1.0, retorno=False, fator_base=None):
     """Simula a escala c sob a demanda lam (por hora); tau = tempo ocupado medio total para
     despacho pela propria base (o residual tem media tau - viagem propria media)."""
     rng = np.random.default_rng(seed)
@@ -234,16 +234,28 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
     espera = np.zeros(tempos.size)
     horas_servico = 0.0
     horas_ocupadas = 0.0
+    horas_extra = 0.0
+    sair_t = [[] for _ in range(R)]          # instantes em que cada saida da escala foi marcada
+    viagem_min = np.full(tempos.size, np.nan)
 
     def despacha(i, agora, esperando=False):
         nonlocal horas_ocupadas
         r, p = regs[i], pts[i]
-        for b in rede.ordem[r][p]:
+        hora = (agora % 24.0)
+        fv = fator_vel * (fator_noite if hora < 6.0 else 1.0)
+        if fator_base is None:
+            ordem_b = rede.ordem[r][p]
+        else:
+            livres = np.flatnonzero(livre > 0)
+            if livres.size == 0:
+                return False
+            ef = 2.0 + (rede.tt[r][p, livres] - 2.0) / (fv * fator_base[livres])
+            ordem_b = [int(livres[np.argmin(ef)])]
+        for b in ordem_b:
             if livre[b] > 0:
                 livre[b] -= 1
-                hora = (agora % 24.0)
-                fv = fator_vel * (fator_noite if hora < 6.0 else 1.0)
-                tt_min = 2.0 + (rede.tt[r][p, b] - 2.0) / fv        # 2 min de saida + direcao
+                fb = 1.0 if fator_base is None else fator_base[b]
+                tt_min = 2.0 + (rede.tt[r][p, b] - 2.0) / (fv * fb)   # 2 min de saida + direcao
                 viagem_h = tt_min / 60.0
                 ocup = viagem_h + resid[i]
                 if retorno and b != r:
@@ -255,17 +267,26 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
                     propria[i] = (b == r)
                     esperou[i] = esperando
                     espera[i] = (agora - tempos[i]) * 60.0
+                    viagem_min[i] = tt_min
                     horas_ocupadas += ocup
                 return True
         return False
+
+    def contar_extra(agora, t_marca):
+        nonlocal horas_extra
+        if t0_med <= t_marca < t_fim_ch:
+            horas_extra += agora - t_marca
 
     def ajusta(novo, agora):
         for b in range(R):
             d = novo[b] - alvo[b]
             if d > 0:
                 volta = min(d, sair[b]); sair[b] -= volta; livre[b] += d - volta
+                for _ in range(volta):
+                    contar_extra(agora, sair_t[b].pop(0))
             elif d < 0:
                 tira = min(-d, livre[b]); livre[b] -= tira; sair[b] += -d - tira
+                sair_t[b].extend([agora] * (-d - tira))
             alvo[b] = novo[b]
         while fila and livre.sum() > 0:
             despacha(fila.pop(0), agora, esperando=True)
@@ -288,6 +309,7 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
             _, b = heapq.heappop(ev)
             if sair[b] > 0:
                 sair[b] -= 1
+                contar_extra(agora, sair_t[b].pop(0))
             elif fila:
                 livre[b] += 1
                 despacha(fila.pop(0), agora, esperando=True)
@@ -312,6 +334,9 @@ def simular(lam, c, rede, tau, dist="exp", semanas=30, aquec=2, seed=0, k_gama=N
         resp_media_min=float(rt.mean()),
         resp_p90_min=float(np.quantile(rt, 0.9)),
         frac_ate_10min=float((rt <= 10).mean()),
+        frac_ate_20min=float((rt <= 20).mean()),
+        viagem_media_min=float(np.nanmean(viagem_min[m])),
+        horas_extra_semana=float(horas_extra / semanas),
         frac_ate_15min_madrugada=float((rt[(tempos[m] % 24.0) < 6.0] <= limiar).mean()),
         frac_ate_15min_dia=float((rt[((tempos[m] % 24.0) >= 8.0) & ((tempos[m] % 24.0) < 20.0)] <= limiar).mean()),
         frac_ate_15min=float((rt <= limiar).mean()),

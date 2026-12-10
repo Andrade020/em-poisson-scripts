@@ -87,10 +87,14 @@ nomes = {"D": "D: located calls only", "G": "G: one global factor $1/(1-\\bar p)
          "C": "C: model correction $1/(1-\\hat p_{c,t})$", "P": "P: population allocation",
          "D_turnos": "D, 12-hour shifts", "C_turnos": "C, 12-hour shifts"}
 rows = []
-for m in ["D", "G", "C", "P", "D_turnos", "C_turnos"]:
-    rows.append(linha(nomes[m], pb[m], pr["nivel"][m.split("_")[0]]))
-    if m == "P":
+r11 = J("rio_v2_r11")
+for painel, fonte, pre in [(r"\multicolumn{9}{l}{\emph{per-base target $\beta=5\%$}} \\", pb, ""),
+                           (r"\multicolumn{9}{l}{\emph{per-base target $\beta=20\%$}} \\", r11, "base20|")]:
+    if pre:
         rows.append("\\midrule")
+    rows.append(painel)
+    for m in ["D", "G", "C", "P", "D_turnos", "C_turnos"]:
+        rows.append(linha(nomes[m], fonte[pre + m], pr["nivel"][m.split("_")[0]]))
 open(f"{OUT}/tab_planos.tex", "w").write("\n".join(rows) + "\n")
 
 rows = []
@@ -98,11 +102,13 @@ rows = []
 
 def rob(rot, kD, kC):
     d, c = se[kD], se[kC]
-    gap = pct(1 - d["horas"] / c["horas"])
-    rows.append(f"{rot} & {gap} & {pct(d['frac_ate_15min'])} & {pct(c['frac_ate_15min'])} & "
-                f"{pct(d['pior_regiao_frac_ate_15min'])} & {pct(c['pior_regiao_frac_ate_15min'])} \\\\")
+    d2, c2 = r11["sens20|" + kD], r11["sens20|" + kC]
+    rows.append(f"{rot} & {pct(1 - d['horas'] / c['horas'])} & {pct(d['frac_ate_15min'])} & {pct(c['frac_ate_15min'])} & "
+                f"{pct(1 - d2['horas'] / c2['horas'])} & {pct(d2['frac_ate_15min'])} & {pct(c2['frac_ate_15min'])} \\\\")
 
 
+r11 = J("rio_v2_r11")
+r11["sens20|tau=1.0|D"], r11["sens20|tau=1.0|C"] = r11["base20|D"], r11["base20|C"]
 for tau in [0.75, 1.0, 1.5, 2.0, 3.0]:
     rob(f"mean busy time {tau:g} h", f"tau={tau}|D", f"tau={tau}|C")
 rows.append("\\midrule")
@@ -410,16 +416,69 @@ put("nCinqDoisFilaC", pct(ft2["beta=0.5|C"]["frac_fila"], 0))
 vf = json.load(open("resultados_verifica_v2.json", encoding="utf-8"))
 put("nMMcSim", f"{vf['sim_frac_fila_longa_media']:.3f}"); put("nMMcTeo", f"{vf['erlangC_teorico']:.3f}")
 
-# mascaramento de chamadas datadas de 2016, avaliacao na demanda localizada de 2017
-mk = J("rio_v2_mascara")
+# --- rodada 6: linha de base com beta = 20%, mecanismo, frota plana, limiares, mascaramento refeito
+b20 = r11
+put("nBvHD", f(b20["base20|D"]["horas"], 0)); put("nBvHC", f(b20["base20|C"]["horas"], 0))
+put("nBvDef", pct(1 - b20["base20|D"]["horas"] / b20["base20|C"]["horas"]))
+put("nBvNoite", pct(b20["base20|deficit_noite"])); put("nBvDia", pct(b20["base20|deficit_dia"]))
+put("nBvPicoD", str(b20["base20|D"]["pico"])); put("nBvPicoC", str(b20["base20|C"]["pico"]))
+put("nBvQD", pct(q(b20["base20|D"]))); put("nBvQC", pct(q(b20["base20|C"])))
+put("nBvWD", pct(w(b20["base20|D"]))); put("nBvWC", pct(w(b20["base20|C"])))
+put("nBvTurD", pct(q(b20["base20|D_turnos"]))); put("nBvTurC", pct(q(b20["base20|C_turnos"])))
+put("nBvQG", pct(q(b20["base20|G"]))); put("nBvQP", pct(q(b20["base20|P"])))
+put("nBvWP", pct(w(b20["base20|P"])))
+put("nUmaVinteD", pct(b20["uma|beta=0.2|D"], 0)); put("nUmaVinteC", pct(b20["uma|beta=0.2|C"], 0))
+put("nUmaTrintaD", pct(b20["uma|beta=0.3|D"], 0)); put("nUmaTrintaC", pct(b20["uma|beta=0.3|C"], 0))
+put("nUmaCincoD", pct(b20["uma|beta=0.05|D"], 0)); put("nUmaCincoC", pct(b20["uma|beta=0.05|C"], 0))
+gs20 = [r1(q(b20[k.replace("|D", "|C")])) - r1(q(b20[k])) for k in b20 if k.startswith("sens20|") and k.endswith("|D")]
+put("nSvGapMin", f"{min(gs20):.1f}"); put("nSvGapMax", f"{max(gs20):.1f}")
+# faixa de perdas em todas as condicoes com frota comparavel (beta = 20% e 30%)
+fv_ = J("rio_v2_viagem"); t30 = J("rio_v2_turnos30"); ft1 = J("rio_v2_fronteira"); ft2_ = J("rio_v2_fronteira_tau2")
+faixa = []
+for bb in ["0.2", "0.3"]:
+    faixa.append(r1(q(ft1[f"beta={bb}|C"])) - r1(q(ft1[f"beta={bb}|D"])))
+    faixa.append(r1(q(ft2_[f"beta={bb}|C"])) - r1(q(ft2_[f"beta={bb}|D"])))
+    for v_ in ["vel20", "vel40", "noite1.5"]:
+        faixa.append(r1(q(fv_[f"beta={bb}|{v_}|C"])) - r1(q(fv_[f"beta={bb}|{v_}|D"])))
+for tf in ["1.0", "2.0"]:
+    for bb in ["0.2", "0.3"]:
+        faixa.append(r1(q(r10[f"piso|tau={tf}|beta={bb}|C"])) - r1(q(r10[f"piso|tau={tf}|beta={bb}|D"])))
+faixa.append(r1(q(b20["base20|C_turnos"])) - r1(q(b20["base20|D_turnos"])))
+faixa.append(r1(q(t30["C"])) - r1(q(t30["D"])))
+for k in range(2):
+    faixa.append(r1(q(b20[f"hetero{k}|C"])) - r1(q(b20[f"hetero{k}|D"])))
+put("nFaixaMin", f"{_arred(min(faixa), 0)}"); put("nFaixaMax", f"{_arred(max(faixa), 0)}")
+put("nFaixaMinU", f"{min(faixa):.1f}"); put("nFaixaMaxU", f"{max(faixa):.1f}")
+put("nGapVinte", f"{r1(q(ft1['beta=0.2|C'])) - r1(q(ft1['beta=0.2|D'])):.1f}"); put("nGapTrinta", f"{r1(q(ft1['beta=0.3|C'])) - r1(q(ft1['beta=0.3|D'])):.1f}")
+put("nTurVinteGap", f"{r1(q(b20['base20|C_turnos'])) - r1(q(b20['base20|D_turnos'])):.1f}")
+put("nTurTrintaGap", f"{r1(q(t30['C'])) - r1(q(t30['D'])):.1f}")
+# caso apertado: limiares, viagem, base propria, velocidade heterogenea
+a_D, a_C = b20["apertado|D"], b20["apertado|C"]
+for nm, k in [("Dez", "frac_ate_10min"), ("Vinte", "frac_ate_20min"), ("Propria", "frac_propria_base")]:
+    put(f"nAp{nm}D", pct(a_D[k])); put(f"nAp{nm}C", pct(a_C[k]))
+put("nApViagD", f(a_D["viagem_media_min"])); put("nApViagC", f(a_C["viagem_media_min"]))
+gh = [r1(q(b20[f"hetero{k}|C"])) - r1(q(b20[f"hetero{k}|D"])) for k in range(2)]
+put("nHetMin", f"{min(gh):.1f}"); put("nHetMax", f"{max(gh):.1f}")
+ext = [o["horas_extra_semana"] / o["horas"] for k, o in b20.items() if isinstance(o, dict) and "horas_extra_semana" in o]
+put("nExtraMax", pct(max(ext), 1))
+# frota plana, definida sem estimativa
+put("nPlanaK", str(b20["plana|K"]))
+put("nPlanaBaseC", pct(q(b20["plana|base|C"]))); put("nPlanaBaseD", pct(q(b20["plana|base|D"])))
+put("nPlanaBaseP", pct(q(b20["plana|base|P"])))
+put("nPlanaWC", pct(w(b20["plana|base|C"]))); put("nPlanaWP", pct(w(b20["plana|base|P"])))
+gpl = [r1(q(b20[f"plana|{c_}|verdade"])) - r1(q(b20[f"plana|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
+put("nPlanaGapMin", f"{min(gpl):.1f}"); put("nPlanaGapMax", f"{max(gpl):.1f}")
+put("nPlanaNoiteC", pct(b20["plana|base|C"]["frac_ate_15min_madrugada"])); put("nPlanaDiaC", pct(b20["plana|base|C"]["frac_ate_15min_dia"]))
+
+# mascaramento com a mesma fracao apagada, cinco sementes por mascara
+mk = J("rio_v2_mascara2")
 mq = lambda L: float(np.mean([x["frac_ate_15min"] for x in L]))
-rot = {"aleatorio": "independent of location", "longe_na_regiao": "farther half of each region, odds 5",
+mfr = lambda L: np.mean([x["frac_regiao"] for x in L], axis=0)
+rot = {"aleatorio": "independent of location", "regional": "a random third of the regions, odds 5",
        "oeste": "west zone, odds 5"}
 lin, sds = [], []
-for ref, suf in [("2017r", ""), ("2017", "Bruto")]:
-    put(f"nMascCompleto{suf}", pct(mq(mk[f"beta=0.3|completo|{ref}"])))
-    put(f"nMascCompletoCinco{suf}", pct(mq(mk[f"beta=0.05|completo|{ref}"])))
-for mec, nm in [("aleatorio", "Alea"), ("longe_na_regiao", "Longe"), ("oeste", "Oeste")]:
+cheio = mfr(mk["beta=0.3|completo|2017r"])
+for mec, nm in [("aleatorio", "Alea"), ("regional", "Reg"), ("oeste", "Oeste")]:
     cel = [pct(np.mean([mk[f"pmedio|{mec}|{k}"] for k in range(5)]), 0) + r"\%"]
     for bb in [0.05, 0.3]:
         for pl in "DC":
@@ -428,14 +487,24 @@ for mec, nm in [("aleatorio", "Alea"), ("longe_na_regiao", "Longe"), ("oeste", "
             cel.append(pct(np.mean(v)))
             if bb == 0.3:
                 put(f"nMasc{nm}{pl}", pct(np.mean(v)))
-                put(f"nMasc{nm}{pl}Bruto", pct(np.mean([mq(mk[f"beta=0.3|{mec}|{k}|{pl}|2017"]) for k in range(5)])))
+                put(f"nMasc{nm}{pl}H", f(np.mean([mk[f"beta=0.3|{mec}|{k}|{pl}|2017r"][0]["horas"] for k in range(5)]), 0))
+                put(f"nMasc{nm}{pl}Pior", pct(-np.mean([(mfr(mk[f"beta=0.3|{mec}|{k}|{pl}|2017r"]) - cheio).min() for k in range(5)])))
+    for pl in "DC":
+        cel.append(f(np.mean([mk[f"beta=0.3|{mec}|{k}|{pl}|2017r"][0]["horas"] for k in range(5)]), 0))
     lin.append(rot[mec] + " & " + " & ".join(cel) + r" \\")
 full = [pct(mq(mk[f"beta={bb}|completo|2017r"])) for bb in [0.05, 0.3]]
+hfull = f(mk["beta=0.3|completo|2017r"][0]["horas"], 0)
 lin.append(r"\midrule" + "\n" + r"all locations kept & -- & \multicolumn{2}{c}{" + full[0]
-           + r"} & \multicolumn{2}{c}{" + full[1] + r"} \\")
+           + r"} & \multicolumn{2}{c}{" + full[1] + r"} & \multicolumn{2}{c}{" + hfull + r"} \\")
 open(f"{OUT}/tab_mascara.tex", "w").write("\n".join(lin) + "\n")
+put("nMascCompleto", full[1]); put("nMascCompletoCinco", full[0]); put("nMascCompletoH", hfull)
 put("nMascSdMax", pct(max(sds), 1))
 put("nMascPerdidasMax", pct(max(mk[k] for k in mk if k.startswith("perdidas")), 2))
+put("nMascAlvo", pct(mk["alvo"], 1))
+put("nMascCompletoBruto", pct(mq(mk["beta=0.3|completo|2017"])))
+for mec, nm in [("aleatorio", "Alea"), ("regional", "Reg"), ("oeste", "Oeste")]:
+    for pl in "DC":
+        put(f"nMasc{nm}{pl}Bruto", pct(np.mean([mq(mk[f"beta=0.3|{mec}|{k}|{pl}|2017"]) for k in range(5)])))
 
 import rio_v2_exp as X
 _P = X.preparar()
