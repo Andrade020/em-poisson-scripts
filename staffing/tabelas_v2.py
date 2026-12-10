@@ -237,9 +237,20 @@ for kk in [3.0, 5.0]:
     o5, c5 = ce[f"oeste_k={kk}|por_base|oraculo"], ce[f"oeste_k={kk}|por_base|C"]
     o30, c30 = ap[f"oeste_k={kk}|oraculo"], ap[f"oeste_k={kk}|C"]
     for o, c in [(o5, c5), (o30, c30)]:
-        gq.append(o["frac_ate_15min"] - c["frac_ate_15min"])
-        gp.append(o["pior_regiao_frac_ate_15min"] - c["pior_regiao_frac_ate_15min"])
-put("nMnarMinQ", pct(min(gq))); put("nMnarMaxQ", pct(max(gq))); put("nMnarMaxP", pct(max(gp)))
+        # diferencas entre os valores ja arredondados da Tabela 6, para o leitor conferir
+        r1 = lambda x: round(100 * x, 1)
+        gq.append(r1(o["frac_ate_15min"]) - r1(c["frac_ate_15min"]))
+        gp.append(r1(o["pior_regiao_frac_ate_15min"]) - r1(c["pior_regiao_frac_ate_15min"]))
+put("nMnarMinQ", f"{min(gq):.1f}"); put("nMnarMaxQ", f"{max(gq):.1f}"); put("nMnarMaxP", f"{max(gp):.1f}")
+put("nApOesteCincoHO", f(ap["oeste_k=5.0|oraculo"]["horas"], 0)); put("nApOesteCincoHC", f(ap["oeste_k=5.0|C"]["horas"], 0))
+# desvio-padrao pareado das diferencas C - D nos orcamentos iguais
+sdp = []
+for pp in (pa, pa2):
+    for bD in [0.05, 0.1, 0.2, 0.3]:
+        e = pp[f"bD={bD}"]
+        dd = np.array([c_["frac_ate_15min"] - d_["frac_ate_15min"] for c_, d_ in zip(e["C"], e["D"])])
+        sdp.append(dd.std(ddof=1))
+put("nParSdMax", pct(max(sdp), 2))
 # composicao por prioridade das chamadas sem local e das localizadas
 M0c = rd.sem_local().sum(1)
 M1c = M1.sum((1, 2))

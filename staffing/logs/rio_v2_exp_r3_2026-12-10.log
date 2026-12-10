@@ -1,0 +1,41 @@
+dados: R=34, p_bar=0.2819, viagem propria media=6.95 min, nivel C=3056.0
+valid tempo  omega=   0.1 desvio=42108.4
+valid tempo  omega=   0.3 desvio=39763.8
+valid tempo  omega=   1.0 desvio=37654.0
+valid tempo  omega=   3.0 desvio=36273.7
+valid tempo  omega=  10.0 desvio=35377.5
+valid tempo  omega=  30.0 desvio=35042.9
+valid tempo  omega= 100.0 desvio=35230.2
+valid tempo  omega= 300.0 desvio=35990.1
+valid espaco omega=   0.1 desvio=40261.0
+valid espaco omega=   0.3 desvio=39282.4
+valid espaco omega=   1.0 desvio=39925.5
+valid espaco omega=   3.0 desvio=42282.5
+valid espaco omega=  10.0 desvio=45781.2
+valid espaco omega=  30.0 desvio=48404.3
+valid espaco omega= 100.0 desvio=49996.1
+valid espaco omega= 300.0 desvio=50596.1
+valid ambos  omega=   0.1 desvio=39426.0
+valid ambos  omega=   0.3 desvio=38495.1
+valid ambos  omega=   1.0 desvio=39268.2
+valid ambos  omega=   3.0 desvio=41772.6
+valid ambos  omega=  10.0 desvio=45401.8
+valid ambos  omega=  30.0 desvio=48202.7
+valid ambos  omega= 100.0 desvio=50372.4
+valid ambos  omega= 300.0 desvio=52082.5
+teste 2017: {'C': 89756.1631133212, 'B': 42512.72721346946, 'S': 44327.0628937192}
+suav 0.05 C 0.9181
+suav 0.05 B 0.9179
+suav 0.05 S 0.9176
+suav 0.3 C 0.8534
+suav 0.3 B 0.8517
+suav 0.3 S 0.8493
+pares 0.05 0.0854 13699.0 13699.0 0.9033 0.9074
+pares 0.1 0.1533 11526.5 11526.5 0.8791 0.8837
+pares 0.2 0.2733 9384.5 9384.5 0.8316 0.835
+pares 0.3 0.3783 7736.5 7736.5 0.746 0.7509
+apertado ok
+oeste k 2.0
+oeste k 3.0
+oeste k 5.0
+tempo total 215 s

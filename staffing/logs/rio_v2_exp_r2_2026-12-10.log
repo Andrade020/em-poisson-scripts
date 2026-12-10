@@ -1,0 +1,54 @@
+dados: R=34, p_bar=0.2819, viagem propria media=6.95 min, nivel C=3056.0
+valid tempo  omega=   0.1 desvio=42145.3
+valid tempo  omega=   0.3 desvio=39764.7
+valid tempo  omega=   1.0 desvio=37630.5
+valid tempo  omega=   3.0 desvio=36219.4
+valid tempo  omega=  10.0 desvio=35259.7
+valid tempo  omega=  30.0 desvio=34804.8
+valid tempo  omega= 100.0 desvio=34718.1
+valid tempo  omega= 300.0 desvio=35053.2
+valid espaco omega=   0.1 desvio=40261.0
+valid espaco omega=   0.3 desvio=39282.4
+valid espaco omega=   1.0 desvio=39925.5
+valid espaco omega=   3.0 desvio=42282.5
+valid espaco omega=  10.0 desvio=45781.2
+valid espaco omega=  30.0 desvio=48404.3
+valid espaco omega= 100.0 desvio=49996.1
+valid espaco omega= 300.0 desvio=50596.1
+valid ambos  omega=   0.1 desvio=39419.9
+valid ambos  omega=   0.3 desvio=38482.8
+valid ambos  omega=   1.0 desvio=39243.0
+valid ambos  omega=   3.0 desvio=41722.5
+valid ambos  omega=  10.0 desvio=45292.1
+valid ambos  omega=  30.0 desvio=47963.9
+valid ambos  omega= 100.0 desvio=49798.1
+valid ambos  omega= 300.0 desvio=50988.7
+teste 2017: {'C': 94794.22743065428, 'B': 42631.43123585002, 'S': 44537.08778824473}
+por_base|D 0.9073 0.5637
+por_base|C 0.9171 0.5819
+por_base|B 0.9169 0.581
+por_base|S 0.9167 0.5795
+por base D {'horas': 13699.0, 'pico': 104, 'chamadas_semana': 3075.5667, 'horas_amb_semana': 13699.0, 'utilizacao': 0.2294, 'resp_media_min': 8.3226, 'resp_p90_min': 14.9009, 'frac_ate_10min': 0.7298, 'frac_ate_15min': 0.9022, 'frac_fila': 0.0, 'espera_media_min': 0.0, 'espera_p99_min': 0.0, 'frac_propria_base': 0.9407, 'pior_regiao_frac_ate_15min': 0.563, 'pior_regiao': 8}
+por base G {'horas': 15497.0, 'pico': 120, 'chamadas_semana': 3075.5667, 'horas_amb_semana': 15497.0, 'utilizacao': 0.2018, 'resp_media_min': 8.0212, 'resp_p90_min': 14.3058, 'frac_ate_10min': 0.744, 'frac_ate_15min': 0.9161, 'frac_fila': 0.0, 'espera_media_min': 0.0, 'espera_p99_min': 0.0, 'frac_propria_base': 0.9719, 'pior_regiao_frac_ate_15min': 0.5872, 'pior_regiao': 8}
+por base C {'horas': 15536.5, 'pico': 113, 'chamadas_semana': 3075.5667, 'horas_amb_semana': 15536.5, 'utilizacao': 0.2013, 'resp_media_min': 8.0224, 'resp_p90_min': 14.2862, 'frac_ate_10min': 0.7441, 'frac_ate_15min': 0.9162, 'frac_fila': 0.0, 'espera_media_min': 0.0, 'espera_p99_min': 0.0, 'frac_propria_base': 0.972, 'pior_regiao_frac_ate_15min': 0.5878, 'pior_regiao': 8}
+por base P {'horas': 15435.5, 'pico': 112, 'chamadas_semana': 3075.5667, 'horas_amb_semana': 15435.5, 'utilizacao': 0.2026, 'resp_media_min': 8.0226, 'resp_p90_min': 14.3153, 'frac_ate_10min': 0.7423, 'frac_ate_15min': 0.9159, 'frac_fila': 0.0, 'espera_media_min': 0.0, 'espera_p99_min': 0.0, 'frac_propria_base': 0.9675, 'pior_regiao_frac_ate_15min': 0.5994, 'pior_regiao': 8}
+por base D_turnos {'horas': 16368.0, 'pico': 106, 'chamadas_semana': 3075.5667, 'horas_amb_semana': 16368.0, 'utilizacao': 0.1913, 'resp_media_min': 8.0971, 'resp_p90_min': 14.4342, 'frac_ate_10min': 0.7402, 'frac_ate_15min': 0.9126, 'frac_fila': 0.0, 'espera_media_min': 0.0, 'espera_p99_min': 0.0, 'frac_propria_base': 0.964, 'pior_regiao_frac_ate_15min': 0.5799, 'pior_regiao': 8}
+por base C_turnos {'horas': 18288.0, 'pico': 115, 'chamadas_semana': 3075.5667, 'horas_amb_semana': 18288.0, 'utilizacao': 0.1708, 'resp_media_min': 7.9389, 'resp_p90_min': 14.1492, 'frac_ate_10min': 0.7484, 'frac_ate_15min': 0.9199, 'frac_fila': 0.0, 'espera_media_min': 0.0, 'espera_p99_min': 0.0, 'frac_propria_base': 0.9825, 'pior_regiao_frac_ate_15min': 0.595, 'pior_regiao': 8}
+tau 0.75
+tau 1.0
+tau 1.5
+tau 2.0
+tau 3.0
+delta plano 0.0
+delta plano 0.5
+delta plano 1.0
+beta 0.01 136 146 0.9215 0.9253
+beta 0.05 104 113 0.9022 0.9162
+beta 0.1 89 97 0.8773 0.9021
+beta 0.2 71 75 0.8302 0.8647
+beta 0.3 61 67 0.7435 0.8177
+beta 0.5 43 45 0.4531 0.5669
+beta 0.7 35 36 0.1475 0.17
+oeste k 2.0
+oeste k 3.0
+tempo total 276 s
