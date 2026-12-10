@@ -282,29 +282,30 @@ def main(etapas):
             print("delta plano", dp, flush=True)
         salvar("delta", out)
 
-    if "pares" in etapas:
+    if "pares" in etapas or "pares_tau2" in etapas:
         # orcamentos iguais: para cada plano D, procura o beta de C com as mesmas horas
+        tp = 2.0 if "pares_tau2" in etapas else TAU
         out = {}
         for bD in [0.05, 0.10, 0.20, 0.30]:
-            cD = plano(lam["D"], TAU, bD)
+            cD = plano(lam["D"], tp, bD)
             hD = cD.sum() * 0.5
             lo, hi = bD, 0.95
             for _ in range(30):
                 mid = 0.5 * (lo + hi)
-                if plano(lam["C"], TAU, mid).sum() * 0.5 > hD:
+                if plano(lam["C"], tp, mid).sum() * 0.5 > hD:
                     lo = mid
                 else:
                     hi = mid
-            cands = [(abs(plano(lam["C"], TAU, b).sum() * 0.5 - hD), b) for b in (lo, hi)]
+            cands = [(abs(plano(lam["C"], tp, b).sum() * 0.5 - hD), b) for b in (lo, hi)]
             bC = min(cands)[1]
-            cC = plano(lam["C"], TAU, bC)
+            cC = plano(lam["C"], tp, bC)
             out[f"bD={bD}"] = dict(beta_C=bC,
-                                   D=[resumo(cD, sim(lam["C"], cD, seed=SEED + s_)) for s_ in range(5)],
-                                   C=[resumo(cC, sim(lam["C"], cC, seed=SEED + s_)) for s_ in range(5)])
+                                   D=[resumo(cD, sim(lam["C"], cD, seed=SEED + s_, tau=tp)) for s_ in range(5)],
+                                   C=[resumo(cC, sim(lam["C"], cC, seed=SEED + s_, tau=tp)) for s_ in range(5)])
             print("pares", bD, round(bC, 4), hD, cC.sum() * 0.5,
                   round(np.mean([x["frac_ate_15min"] for x in out[f"bD={bD}"]["D"]]), 4),
                   round(np.mean([x["frac_ate_15min"] for x in out[f"bD={bD}"]["C"]]), 4), flush=True)
-        salvar("pares", out)
+        salvar("pares_tau2" if tp != TAU else "pares", out)
 
     if "apertado" in etapas:
         # delta, MNAR (com plano-oraculo) e P na meta apertada beta = 0.30
@@ -336,15 +337,16 @@ def main(etapas):
         salvar("apertado", out)
         print("apertado ok", flush=True)
 
-    if "fronteira" in etapas:
+    if "fronteira" in etapas or "fronteira_tau2" in etapas:
+        tf = 2.0 if "fronteira_tau2" in etapas else TAU
         out = {}
         for beta in [0.01, 0.05, 0.10, 0.20, 0.30, 0.50, 0.70]:
             for m in "DC":
-                c = plano(lam[m], TAU, beta)
-                out[f"beta={beta}|{m}"] = resumo(c, sim(lam["C"], c))
+                c = plano(lam[m], tf, beta)
+                out[f"beta={beta}|{m}"] = resumo(c, sim(lam["C"], c, tau=tf))
             print("beta", beta, out[f"beta={beta}|D"]["pico"], out[f"beta={beta}|C"]["pico"],
                   round(out[f"beta={beta}|D"]["frac_ate_15min"], 4), round(out[f"beta={beta}|C"]["frac_ate_15min"], 4), flush=True)
-        salvar("fronteira", out)
+        salvar("fronteira_tau2" if tf != TAU else "fronteira", out)
 
     if "cenarios" in etapas:
         out = {}

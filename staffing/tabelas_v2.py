@@ -7,7 +7,9 @@ import json
 import numpy as np
 import rio_v2_dados as rd
 
-OUT = "../paper/v2"
+import os
+OUT = os.environ.get("SAIDA", "../paper/v2")
+os.makedirs(OUT, exist_ok=True)
 J = lambda n: json.load(open(f"resultados_{n}.json", encoding="utf-8"))
 pr, se, ce, sv, de, fr = (J("rio_v2_principal"), J("rio_v2_sens"), J("rio_v2_cenarios"),
                           J("rio_v2_suav"), J("rio_v2_delta"), J("rio_v2_fronteira"))
@@ -156,8 +158,27 @@ for bD in [0.05, 0.1, 0.2, 0.3]:
     difs.append(qc - qd)
     rows.append(f"{f(e['D'][0]['horas'], 0)} & {bD:g} & {e['D'][0]['pico']} & {pct(qd)} & {pct(wd)} & "
                 f"{e['beta_C']:.3f} & {e['C'][0]['pico']} & {pct(qc)} & {pct(wc)} \\\\")
+pa2 = J("rio_v2_pares_tau2")
+rows.append("\\midrule")
+rows.append("\\multicolumn{9}{l}{\\emph{Mean busy time 2 h}} \\\\")
+difs2 = []
+for bD in [0.05, 0.1, 0.2, 0.3]:
+    e = pa2[f"bD={bD}"]
+    qd = np.mean([x["frac_ate_15min"] for x in e["D"]]); qc = np.mean([x["frac_ate_15min"] for x in e["C"]])
+    wd = np.mean([x["pior_regiao_frac_ate_15min"] for x in e["D"]]); wc = np.mean([x["pior_regiao_frac_ate_15min"] for x in e["C"]])
+    difs2.append(qc - qd)
+    rows.append(f"{f(e['D'][0]['horas'], 0)} & {bD:g} & {e['D'][0]['pico']} & {pct(qd)} & {pct(wd)} & "
+                f"{e['beta_C']:.3f} & {e['C'][0]['pico']} & {pct(qc)} & {pct(wc)} \\\\")
 open(f"{OUT}/tab_pares.tex", "w").write("\n".join(rows) + "\n")
 put("nParDifMin", pct(min(difs))); put("nParDifMax", pct(max(difs)))
+put("nParDoisMin", pct(min(difs2))); put("nParDoisMax", pct(max(difs2)))
+f2 = J("rio_v2_fronteira_tau2")
+for b, tag in [(0.2, "Dois"), (0.3, "Tres")]:
+    d, c = f2[f"beta={b}|D"], f2[f"beta={b}|C"]
+    put(f"nFtDois{tag}D", pct(d["frac_ate_15min"])); put(f"nFtDois{tag}C", pct(c["frac_ate_15min"]))
+    put(f"nFtDois{tag}PicoD", str(d["pico"])); put(f"nFtDois{tag}PicoC", str(c["pico"]))
+put("nFtDoisFilaD", pct(f2["beta=0.3|D"]["frac_fila"]))
+put("nFilaCinqD", pct(fr["beta=0.5|D"]["frac_fila"], 0)); put("nFilaCinqC", pct(fr["beta=0.5|C"]["frac_fila"], 0))
 
 # meta apertada
 A = lambda k: ap[k]
@@ -208,6 +229,23 @@ put("nChiTVmodelo", f"{vn[0]['TV_modelo_lambda_t']:.3f}"); put("nChiTVunif", f"{
 put("nChiTVsegunda", f"{vo[0]['TV_modelo']:.3f}"); put("nChiTVajust", f"{vo[0]['TV_ajustado_MNAR_oos']:.3f}")
 put("nChiDevTipoMin", f(min(v["deviance_zona"] for v in pt["por_tipo"].values()), 0))
 put("nChiPhoraMin", pct(ch["p_por_hora_min"])); put("nChiPhoraMax", pct(ch["p_por_hora_max"]))
+
+
+# MNAR: distancia ao plano-oraculo, nas duas metas
+gq, gp = [], []
+for kk in [3.0, 5.0]:
+    o5, c5 = ce[f"oeste_k={kk}|por_base|oraculo"], ce[f"oeste_k={kk}|por_base|C"]
+    o30, c30 = ap[f"oeste_k={kk}|oraculo"], ap[f"oeste_k={kk}|C"]
+    for o, c in [(o5, c5), (o30, c30)]:
+        gq.append(o["frac_ate_15min"] - c["frac_ate_15min"])
+        gp.append(o["pior_regiao_frac_ate_15min"] - c["pior_regiao_frac_ate_15min"])
+put("nMnarMinQ", pct(min(gq))); put("nMnarMaxQ", pct(max(gq))); put("nMnarMaxP", pct(max(gp)))
+# composicao por prioridade das chamadas sem local e das localizadas
+M0c = rd.sem_local().sum(1)
+M1c = M1.sum((1, 2))
+for c_, nome in enumerate(["Zero", "Um", "Dois"]):
+    put(f"nPrioSem{nome}", pct(M0c[c_] / M0c.sum(), 0)); put(f"nPrioCom{nome}", pct(M1c[c_] / M1c.sum(), 0))
+    put(f"nPPrio{nome}", pct(M0c[c_] / (M0c[c_] + M1c[c_]), 0))
 
 import rio_v2_exp as X
 _P = X.preparar()

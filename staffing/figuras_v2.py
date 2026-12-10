@@ -8,7 +8,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
+import os
 import rio_v2_dados as rd
+OUT = os.environ.get("SAIDA", "../paper/v2")
+os.makedirs(OUT, exist_ok=True)
 
 AZUL, LARANJA, TXT, TXT2 = "#257de0", "#f47230", "#191919", "#666666"
 plt.rcParams.update({"font.size": 9, "axes.edgecolor": TXT2, "axes.labelcolor": TXT,
@@ -36,7 +39,7 @@ ax[1].grid(axis="y", color="#e6e6e6", lw=0.6)
 for a, l in zip(ax, "ab"):
     a.set_title(f"({l})", loc="left", fontsize=9, color=TXT)
 fig.tight_layout()
-fig.savefig("../paper/v2/fig_perfil.pdf")
+fig.savefig(f"{OUT}/fig_perfil.pdf")
 
 # fronteira custo x cobertura
 import json
@@ -57,7 +60,7 @@ ax.set_ylabel("calls reached within 15 min (%)")
 ax.grid(axis="y", color="#e6e6e6", lw=0.6)
 ax.legend(frameon=False, loc="lower right")
 fig.tight_layout()
-fig.savefig("../paper/v2/fig_fronteira.pdf")
+fig.savefig(f"{OUT}/fig_fronteira.pdf")
 
 # mapa
 ev = rd.eventos()
@@ -74,11 +77,16 @@ sc = ax.scatter(e.lon * rd.KX, e.lat, c=defi[e.r.to_numpy()], cmap=cmap, s=1.2, 
                 vmin=0, vmax=defi.max(), rasterized=True)
 ax.scatter(blon * rd.KX, blat, s=14, facecolor="white", edgecolor=TXT, lw=0.8, zorder=3)
 ax.set_aspect("equal"); ax.set_xticks([]); ax.set_yticks([])
+# barra de escala de 10 km (1 grau de latitude = 111,32 km)
+x0 = (blon.max() - 0.02) * rd.KX - 10 / rd.KM_GRAU
+y0 = blat.min() - 0.03
+ax.plot([x0, x0 + 10 / rd.KM_GRAU], [y0, y0], color=TXT, lw=1.5)
+ax.text(x0 + 5 / rd.KM_GRAU, y0 + 0.006, "10 km", ha="center", fontsize=7, color=TXT)
 for s_ in ax.spines.values():
     s_.set_visible(False)
 cb = fig.colorbar(sc, ax=ax, shrink=0.8, pad=0.01)
 cb.set_label("ambulance-hour deficit of plan D relative to C")
 cb.outline.set_visible(False)
 fig.tight_layout()
-fig.savefig("../paper/v2/fig_mapa.pdf", dpi=300)
+fig.savefig(f"{OUT}/fig_mapa.pdf", dpi=300)
 print("deficit por regiao: min %.3f mediana %.3f max %.3f" % (defi.min(), np.median(defi), defi.max()))

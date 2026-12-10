@@ -13,7 +13,8 @@ comeca em 01/01/2016, uma sexta), t = meia hora 0..47. Taxas em chamadas por hor
 import numpy as np
 import pandas as pd
 
-RAIZ = "LASPATED_Replication"
+import os
+RAIZ = os.environ.get("LASPATED", "LASPATED_Replication")
 EVENTOS = f"{RAIZ}/Data/sorted_events.csv"
 BASES = f"{RAIZ}/Data/bases.csv"
 RECT = f"{RAIZ}/Missing_Data/Rect10x10"

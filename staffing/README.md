@@ -16,7 +16,27 @@ In the aggregated `.dat` files the period index of each cell is the rank among p
 at least one call in that cell, not the calendar week; the scripts therefore use totals and
 the number of days of each weekday as exposure.
 
-## Scripts (run from this folder; Python 3.10, NumPy, SciPy, pandas, matplotlib)
+## How to run
+
+From this folder, with Python 3.10, NumPy, SciPy, pandas and matplotlib:
+
+```
+export LASPATED=/path/to/LASPATED_Replication   # default: ./LASPATED_Replication
+export SAIDA=out                                  # where tables, macros and figures go
+python verifica_v2.py                             # checks of the queueing code (~1 min)
+python rio_v2_exp.py                              # all stages (~10 min on a laptop)
+python rio_v2_exp.py fronteira_tau2 pares_tau2    # busy time of 2 h (~2 min)
+python tabelas_v2.py                              # numbers and tables -> $SAIDA
+python figuras_v2.py                              # figures -> $SAIDA
+```
+
+The result JSONs and `rio_v2_planos.npz` of the reported runs are included, so
+`tabelas_v2.py` and `figuras_v2.py` can be run without rerunning the experiments. The
+Chicago results (`resultados_chicago.json`, `resultados_validacao_natural*.json`,
+`resultados_perm_mnar_tipo.json`) are produced by the scripts in `../dados` from the
+Chicago Data Portal "Crimes - 2001 to Present" file; copies are included here.
+
+## Scripts
 
 | script | produces |
 |---|---|
