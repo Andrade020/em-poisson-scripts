@@ -28,6 +28,33 @@ GRID = 6            # 36 zonas (mantem contagens densas por celula)
 R = 200             # replicas de mascaramento
 Z = 1.6449          # quantil 95% -> IC de 90%
 
+def agrega_cobertura(cov_por_replica, n_par):
+    """Cobertura media + SE Monte Carlo cluster-robusto (cluster = replica).
+
+    cov_por_replica[r] = media dos indicadores sobre os n_par parametros da
+    replica r. se_cluster = SD dessas medias / sqrt(R) (robusto a correlacao
+    intra-replica); se_pooled = sqrt(c(1-c)/(R*n_par)) trata os R*n_par
+    indicadores como i.i.d. (anticonservador se houver correlacao).
+    """
+    v = np.asarray(cov_por_replica, float)
+    Rr = v.size
+    c = float(v.mean())
+    se_cluster = float(v.std(ddof=1) / np.sqrt(Rr))
+    se_pooled = float(np.sqrt(c * (1 - c) / (Rr * n_par)))
+    return dict(cobertura=round(c, 4), se_cluster=round(se_cluster, 6),
+                se_pooled=round(se_pooled, 6),
+                deff=round((se_cluster / se_pooled) ** 2, 3),
+                R=Rr, n_parametros_por_replica=int(n_par))
+
+
+def resumo_erro(v):
+    v = np.asarray(v, float)
+    return dict(media=round(float(v.mean()), 6),
+                dp=round(float(v.std()), 6),
+                dp_ddof1=round(float(v.std(ddof=1)), 6),
+                se_mc=round(float(v.std(ddof=1) / np.sqrt(v.size)), 6))
+
+
 def build_counts(df):
     """Retorna M[i,t] contagens completas e N (semanas via dias/7)."""
     d = df[~df["miss"]].copy()
@@ -78,7 +105,14 @@ def run(name, loader, window):
         dp_descartando=round(float(np.std(errA_unc)), 4),
         reducao_erro_pct=round(100 * (1 - np.mean(errA_corr) / np.mean(errA_unc)), 1),
         cobertura_IC90_p=round(float(np.mean(cover_p)), 3),
-        se_mc_cobertura=round(float(np.std(cover_p) / np.sqrt(len(cover_p))), 4))
+        se_mc_cobertura=round(float(np.std(cover_p) / np.sqrt(len(cover_p))), 4),
+        # --- agregacao explicita por replica (cluster-robusta) ---
+        cobertura_agregada=agrega_cobertura(cover_p, T),
+        reducao_erro_pct_exata=round(
+            100 * (1 - np.mean(errA_corr) / np.mean(errA_unc)), 4),
+        erro_corrigido=resumo_erro(errA_corr),
+        erro_descartando=resumo_erro(errA_unc),
+        cobertura_por_replica=[round(float(x), 6) for x in cover_p])
 
     # ---------------- Cenario B: violacao controlada (p depende da zona) ----
     # p_{i,t} = p_t * fator_i, fator_i em [1-delta, 1+delta] (dispersao entre zonas)
@@ -113,6 +147,8 @@ if __name__ == "__main__":
     ]:
         r = run(name, loader, win)
         results.append(r)
-        print(json.dumps(r, indent=1, ensure_ascii=False))
+        rp = json.loads(json.dumps(r))
+        rp["A_hipoteses_valem"].pop("cobertura_por_replica", None)
+        print(json.dumps(rp, indent=1, ensure_ascii=False))
     json.dump(results, open("resultados_semisintetico.json", "w", encoding="utf-8"),
               indent=1, ensure_ascii=False)

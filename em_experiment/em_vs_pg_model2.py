@@ -245,7 +245,9 @@ for w in [0.001, 0.01]:
         target = f_star + 1e-6 * abs(f_star)
         hit = next(((k, tm) for k, tm, fx in hist if fx <= target), (None, None))
         row = dict(w=w, metodo=name, iters=it, tempo_s=tt, f_final=fv,
-                   gap_vs_otimo=gap, it_para_1e6=hit[0], t_para_1e6=hit[1],
+                   gap_vs_otimo=gap,
+                   gap_rel=gap / max(abs(f_star), 1.0),
+                   it_para_1e6=hit[0], t_para_1e6=hit[1],
                    rmse=rmse(lam))
         results.append(row)
 
@@ -256,20 +258,22 @@ for w in [0.001, 0.01]:
              gem=np.array(hist_gem), fstar=f_star)
     results.append(dict(w=w, metodo="L-BFGS-B direto (ref)", iters=res_ref.nit,
                         tempo_s=t_ref, f_final=f_star, gap_vs_otimo=0.0,
+                        gap_rel=0.0,
                         it_para_1e6=None, t_para_1e6=None, rmse=rmse(lam_ref)))
 
 print()
 print("=" * 78)
 print(f"COMPARACAO (I={I}, T={T}, N={N}; alvo: gap relativo 1e-6 vs otimo)")
-hdr = f"{'w':>6} {'metodo':<26} {'iters':>6} {'tempo(s)':>9} {'gap final':>12} " \
-      f"{'it@1e-6':>8} {'t@1e-6':>8} {'RMSE':>7}"
+hdr = f"{'w':>6} {'metodo':<26} {'iters':>6} {'tempo(s)':>9} {'gap abs':>12} " \
+      f"{'gap rel':>12} {'it@1e-6':>8} {'t@1e-6':>8} {'RMSE':>7}"
 print(hdr)
 print("-" * len(hdr))
 for r in results:
     it6 = "-" if r['it_para_1e6'] is None else str(r['it_para_1e6'])
     t6 = "-" if r['t_para_1e6'] is None else f"{r['t_para_1e6']:.2f}"
     print(f"{r['w']:>6} {r['metodo']:<26} {r['iters']:>6} {r['tempo_s']:>9.2f} "
-          f"{r['gap_vs_otimo']:>12.4e} {it6:>8} {t6:>8} {r['rmse']:>7.4f}")
+          f"{r['gap_vs_otimo']:>12.4e} {r['gap_rel']:>12.4e} "
+          f"{it6:>8} {t6:>8} {r['rmse']:>7.4f}")
 
 # RMSE do estimador nao corrigido (descarta M0) para contexto
 lam_unc = M1 / ((1 - 0) * N * D)[None, :]  # sem correcao: M1/(N D)

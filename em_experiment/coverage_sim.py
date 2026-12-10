@@ -41,10 +41,44 @@ for _ in range(R):
     cov_lam.append(((lam >= lam_hat - Z90 * se_l) &
                     (lam <= lam_hat + Z90 * se_l)).mean())
 
+def agrega(cov_por_replica, n_par):
+    """Cobertura media + dois erros-padrao Monte Carlo.
+
+    cov_por_replica[r] = media dos indicadores de cobertura sobre os n_par
+    parametros DENTRO da replica r (nivel de cluster = replica).
+
+    - se_cluster : SD das medias por replica / sqrt(R)  [valido sob dependencia
+      arbitraria entre os indicadores dentro de uma mesma replica];
+    - se_pooled  : sqrt(c(1-c)/(R*n_par)), que trata os R*n_par indicadores
+      como i.i.d. (anticonservador se ha correlacao intra-replica).
+    """
+    v = np.asarray(cov_por_replica, float)
+    Rr = v.size
+    c = float(v.mean())
+    se_cluster = float(v.std(ddof=1) / np.sqrt(Rr))
+    se_pooled = float(np.sqrt(c * (1 - c) / (Rr * n_par)))
+    return dict(cobertura=round(c, 4),
+                se_cluster=round(se_cluster, 6),
+                se_pooled=round(se_pooled, 6),
+                deff=round((se_cluster / se_pooled) ** 2, 3),
+                R=Rr, n_parametros_por_replica=int(n_par))
+
+
+agg_lam = agrega(cov_lam, I * T)
+agg_p = agrega(cov_p, T)
+
 out = dict(config=dict(I=I, T=T, N=N, R=R, nivel=0.90),
            cobertura_lambda=round(float(np.mean(cov_lam)), 4),
            se_mc_lambda=round(float(np.std(cov_lam) / np.sqrt(R)), 4),
            cobertura_p=round(float(np.mean(cov_p)), 4),
-           se_mc_p=round(float(np.std(cov_p) / np.sqrt(R)), 4))
-print(json.dumps(out, indent=1))
+           se_mc_p=round(float(np.std(cov_p) / np.sqrt(R)), 4),
+           agregacao_cluster=dict(
+               nota=("cobertura media por replica (media sobre parametros); "
+                     "SE = SD das medias por replica / sqrt(R)"),
+               lambda_=agg_lam, p=agg_p),
+           cobertura_por_replica=dict(
+               lambda_=[round(float(x), 6) for x in cov_lam],
+               p=[round(float(x), 6) for x in cov_p]))
+print(json.dumps({k: v for k, v in out.items()
+                  if k != "cobertura_por_replica"}, indent=1))
 json.dump(out, open("resultados_coverage_sim.json", "w"), indent=1)

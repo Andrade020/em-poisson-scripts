@@ -51,8 +51,8 @@ exact outputs used in the paper (downloaded 2026-07-17/18).
 | Table 3 (amputation + coverage) | `dados/semisintetico.py`, `dados/datatran_analise.py` |
 | Penalized amputation, sparse RJ grid | `dados/amputacao_rj_pen.py` |
 | Table 4 (dose-response OOS) | `dados/pipeline.py {nyc,chicago,seattle}`, `dados/rio_oos_random.py`; fold SEs in `dados/resultados_dose_se.json` |
-| Table 5, Figure 2 (natural-mechanism MNAR validation) | `dados/validacao_natural.py`, `dados/validacao_natural_oos.py` |
-| Permutation test (zone-dependent missingness) | `dados/resultados_perm_mnar.json` (inline script documented in the JSON) |
+| Table 5, Figure 2 (natural-mechanism MNAR validation) | `dados/validacao_natural.py`, `dados/validacao_natural_oos.py`, `dados/validacao_natural_randomsplit.py` (50-split averages) |
+| Permutation test (zone-dependent missingness) | `dados/perm_mnar.py` (output `dados/resultados_perm_mnar.json`) |
 | Sec. 6.4 (reparametrized cross-validation) | `dados/cv_repar.py` |
 | Figures (PDF) | `paper/figures/make_figs.py` |
 
