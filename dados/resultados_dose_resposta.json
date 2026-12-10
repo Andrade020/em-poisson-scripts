@@ -1,0 +1,58 @@
+{
+ "seattle_2018": {
+  "janela": [
+   "2018-01-01",
+   null
+  ],
+  "n_eventos": 959333,
+  "taxa_faltantes_pct": 0.243,
+  "folds": 103,
+  "mse_descartando": 8.1967,
+  "mse_corrigido_p_t": 8.1745,
+  "ganho_agregado_pct": 0.271,
+  "ganho_fold_media_pct": 0.14,
+  "ganho_fold_se_pct": 0.158
+ },
+ "chicago_2019": {
+  "janela": [
+   "2019-01-01",
+   null
+  ],
+  "n_eventos": 1801623,
+  "taxa_faltantes_pct": 1.379,
+  "folds": 91,
+  "mse_descartando": 41.0946,
+  "mse_corrigido_p_t": 40.8306,
+  "ganho_agregado_pct": 0.643,
+  "ganho_fold_media_pct": -0.091,
+  "ganho_fold_se_pct": 0.697
+ },
+ "nyc_2022": {
+  "janela": [
+   "2022-01-01",
+   null
+  ],
+  "n_eventos": 413780,
+  "taxa_faltantes_pct": 7.253,
+  "folds": 54,
+  "mse_descartando": 6.8645,
+  "mse_corrigido_p_t": 6.2526,
+  "ganho_agregado_pct": 8.913,
+  "ganho_fold_media_pct": 2.581,
+  "ganho_fold_se_pct": 3.23
+ },
+ "nyc_2013": {
+  "janela": [
+   "2013-01-01",
+   "2019-12-31"
+  ],
+  "n_eventos": 1531386,
+  "taxa_faltantes_pct": 12.061,
+  "folds": 84,
+  "mse_descartando": 39.7802,
+  "mse_corrigido_p_t": 28.2033,
+  "ganho_agregado_pct": 29.102,
+  "ganho_fold_media_pct": 18.764,
+  "ganho_fold_se_pct": 3.788
+ }
+}
