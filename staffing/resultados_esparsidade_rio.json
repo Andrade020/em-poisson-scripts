@@ -1,0 +1,13 @@
+{
+  "zonas_total": 76,
+  "zonas_com_chamada": 60,
+  "celulas": 60480,
+  "localizadas": 229488,
+  "sem_local": 90075,
+  "media_por_celula": 3.7944444444444443,
+  "mediana_por_celula": 1.0,
+  "frac_celulas_zero": 0.3751157407407407,
+  "frac_celulas_ate_2": 0.6019179894179895,
+  "regioes": 34,
+  "media_por_celula_regiao_janela_todas_prioridades": 27.32
+}

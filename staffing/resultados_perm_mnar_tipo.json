@@ -1,0 +1,27 @@
+{
+ "deviance_observada": 2276.4,
+ "estratos": 504,
+ "permutacoes": 200,
+ "excedencias": 0,
+ "p_valor_perm": 0.005,
+ "por_tipo": {
+  "OTHER": {
+   "eventos": 1075993,
+   "faltantes": 17876,
+   "deviance_zona": 1845.6,
+   "gl": 76
+  },
+  "THEFT": {
+   "eventos": 398230,
+   "faltantes": 5785,
+   "deviance_zona": 622.5,
+   "gl": 76
+  },
+  "BATTERY": {
+   "eventos": 327247,
+   "faltantes": 1188,
+   "deviance_zona": 236.2,
+   "gl": 76
+  }
+ }
+}

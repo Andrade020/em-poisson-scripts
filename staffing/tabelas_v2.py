@@ -1,0 +1,222 @@
+"""Gera as tabelas e as macros numericas do manuscrito v2 a partir dos JSONs (rodada 2).
+
+Saidas: ../paper/v2/numeros.tex (macros \\nXxx) e ../paper/v2/tab_*.tex.
+Regra do projeto: nenhum numero entra no texto sem passar por aqui.
+"""
+import json
+import numpy as np
+import rio_v2_dados as rd
+
+OUT = "../paper/v2"
+J = lambda n: json.load(open(f"resultados_{n}.json", encoding="utf-8"))
+pr, se, ce, sv, de, fr = (J("rio_v2_principal"), J("rio_v2_sens"), J("rio_v2_cenarios"),
+                          J("rio_v2_suav"), J("rio_v2_delta"), J("rio_v2_fronteira"))
+pa, ap = J("rio_v2_pares"), J("rio_v2_apertado")
+m4s, m4a, pt, esp = J("modelo4_S"), J("modelo4_S_76x168x104"), J("perm_mnar_tipo"), J("esparsidade_rio")
+ch, vn, vo, di = J("chicago"), J("validacao_natural"), J("validacao_natural_oos"), J("rio_v2_dispersao")
+
+mac = {}
+f = lambda x, d=1: f"{x:,.{d}f}".replace(",", "{,}")
+pct = lambda x, d=1: f"{100 * x:.{d}f}"
+put = lambda k, v: mac.__setitem__(k, v)
+
+pb = pr["por_base"]
+D, C = pb["D"], pb["C"]
+put("nCallsD", f(pr["nivel"]["D"], 0)); put("nCallsC", f(pr["nivel"]["C"], 0))
+put("nHorasD", f(D["horas"], 0)); put("nHorasC", f(C["horas"], 0))
+put("nDefHoras", pct(1 - D["horas"] / C["horas"]))
+put("nPicoD", str(D["pico"])); put("nPicoC", str(C["pico"]))
+put("nUtilD", pct(D["utilizacao"], 0)); put("nUtilC", pct(C["utilizacao"], 0))
+put("nDefTurnos", pct(1 - pb["D_turnos"]["horas"] / pb["C_turnos"]["horas"]))
+put("nQuinzeD", pct(D["frac_ate_15min"])); put("nQuinzeC", pct(C["frac_ate_15min"]))
+put("nPiorD", pct(D["pior_regiao_frac_ate_15min"])); put("nPiorC", pct(C["pior_regiao_frac_ate_15min"]))
+put("nNoventaD", f(D["resp_p90_min"])); put("nNoventaC", f(C["resp_p90_min"]))
+rD, rC = pr["por_base_reps"]["D"], pr["por_base_reps"]["C"]
+put("nRepsD", f"{pct(min(rD))}--{pct(max(rD))}"); put("nRepsC", f"{pct(min(rC))}--{pct(max(rC))}")
+put("nDefNoite", pct(pr["deficit_rel_noite"])); put("nDefDia", pct(pr["deficit_rel_dia"]))
+put("nParcNoite", pct(pr["parcela_do_deficit_na_noite"], 0))
+put("nPNoite", pct(pr["p_noite_chamadas"], 0)); put("nPDia", pct(pr["p_dia_chamadas"], 0))
+put("nRegMin", f"{100 * pr['deficit_regiao_min']:.0f}"); put("nRegMax", f"{100 * pr['deficit_regiao_max']:.0f}")
+put("nDispMed", f"{di['razao_var_media_mediana']:.2f}"); put("nDispNov", f"{di['razao_var_media_p90']:.2f}")
+put("nKgama", f"{di['k_gama']:.1f}")
+put("nEspMed", f"{esp['mediana_por_celula']:.0f}"); put("nEspZero", pct(esp["frac_celulas_zero"]))
+
+ev = rd.eventos()
+M1 = rd.contagens(ev, 34)
+put("nVorMed", f"{np.median(M1):.0f}"); put("nVorZero", pct((M1 == 0).mean()))
+M0 = rd.sem_local()
+put("nPbar", pct(M0.sum() / (M0.sum() + M1.sum())))
+put("nDistMed", f"{np.median(ev.dist):.1f}")
+
+
+def linha(rot, s, nivel=None):
+    cols = [f(nivel, 0) if nivel is not None else "--", f(s["horas"], 0), str(s["pico"]),
+            pct(s["utilizacao"], 0), pct(s["frac_ate_15min"]), f(s["resp_p90_min"]),
+            pct(s["frac_propria_base"]), pct(s["pior_regiao_frac_ate_15min"])]
+    return f"{rot} & " + " & ".join(cols) + " \\\\"
+
+
+nomes = {"D": "D: located calls only", "G": "G: one global factor $1/(1-\\bar p)$",
+         "C": "C: model correction $1/(1-\\hat p_{c,t})$", "P": "P: population allocation",
+         "D_turnos": "D, 12-hour shifts", "C_turnos": "C, 12-hour shifts"}
+rows = []
+for m in ["D", "G", "C", "P", "D_turnos", "C_turnos"]:
+    rows.append(linha(nomes[m], pb[m], pr["nivel"][m.split("_")[0]]))
+    if m == "P":
+        rows.append("\\midrule")
+open(f"{OUT}/tab_planos.tex", "w").write("\n".join(rows) + "\n")
+
+rows = []
+
+
+def rob(rot, kD, kC):
+    d, c = se[kD], se[kC]
+    gap = pct(1 - d["horas"] / c["horas"])
+    rows.append(f"{rot} & {gap} & {pct(d['frac_ate_15min'])} & {pct(c['frac_ate_15min'])} & "
+                f"{pct(d['pior_regiao_frac_ate_15min'])} & {pct(c['pior_regiao_frac_ate_15min'])} \\\\")
+
+
+for tau in [0.75, 1.0, 1.5, 2.0, 3.0]:
+    rob(f"mean busy time {tau:g} h", f"tau={tau}|D", f"tau={tau}|C")
+rows.append("\\midrule")
+rob("lognormal busy time (CV 0.5)", "dist=lognorm|D", "dist=lognorm|C")
+rob("deterministic busy time", "dist=det|D", "dist=det|C")
+rob("pointwise stationary rule", "regra=psa|D", "regra=psa|C")
+rob("overdispersed demand (Poisson--gamma)", "poisson_gama|D", "poisson_gama|C")
+open(f"{OUT}/tab_robustez.tex", "w").write("\n".join(rows) + "\n")
+gaps = [1 - se[f"{k}|D"]["horas"] / se[f"{k}|C"]["horas"] for k in
+        ["tau=0.75", "tau=1.0", "tau=1.5", "tau=2.0", "tau=3.0", "dist=lognorm", "dist=det", "regra=psa"]]
+put("nRobMin", f"{100 * min(gaps):.0f}"); put("nRobMax", f"{100 * max(gaps):.0f}")
+put("nTauTresD", pct(se["tau=3.0|D"]["frac_ate_15min"])); put("nTauTresC", pct(se["tau=3.0|C"]["frac_ate_15min"]))
+
+rows = []
+for b in [0.01, 0.05, 0.1, 0.2, 0.3, 0.5]:
+    d, c = fr[f"beta={b}|D"], fr[f"beta={b}|C"]
+    rows.append(f"{b:g} & {f(d['horas'], 0)} & {d['pico']} & {pct(d['frac_ate_15min'])} & "
+                f"{f(c['horas'], 0)} & {c['pico']} & {pct(c['frac_ate_15min'])} \\\\")
+open(f"{OUT}/tab_fronteira.tex", "w").write("\n".join(rows) + "\n")
+for b, tag in [(0.2, "Dois"), (0.3, "Tres")]:
+    d, c = fr[f"beta={b}|D"], fr[f"beta={b}|C"]
+    put(f"nFr{tag}PicoD", str(d["pico"])); put(f"nFr{tag}PicoC", str(c["pico"]))
+    put(f"nFr{tag}D", pct(d["frac_ate_15min"])); put(f"nFr{tag}C", pct(c["frac_ate_15min"]))
+    put(f"nFr{tag}PiorD", pct(d["pior_regiao_frac_ate_15min"])); put(f"nFr{tag}PiorC", pct(c["pior_regiao_frac_ate_15min"]))
+bs = [0.5, 0.3, 0.2, 0.1, 0.05, 0.01]
+hc = np.array([fr[f"beta={b}|C"]["horas"] for b in bs])
+yc = np.array([fr[f"beta={b}|C"]["frac_ate_15min"] for b in bs])
+dif = [abs(fr[f"beta={b}|D"]["frac_ate_15min"] - np.interp(fr[f"beta={b}|D"]["horas"], hc, yc))
+       for b in [0.3, 0.2, 0.1, 0.05, 0.01]]
+put("nFrDifMax", pct(max(dif)))
+
+rows = []
+for dp in [0.0, 0.5, 1.0]:
+    cells = []
+    for dv in [0.0, 0.5, 1.0]:
+        s = de[f"por_base|plano={dp}|verdade={dv}"]
+        cells.append(f"{pct(s['frac_ate_15min'])} ({pct(s['pior_regiao_frac_ate_15min'])})")
+    h = de[f"por_base|plano={dp}|verdade=0.0"]["horas"]
+    rows.append(f"{dp:g} & {f(h, 0)} & " + " & ".join(cells) + " \\\\")
+open(f"{OUT}/tab_delta.tex", "w").write("\n".join(rows) + "\n")
+
+rows = []
+for k in [2.0, 3.0]:
+    rows.append(f"\\multicolumn{{4}}{{l}}{{\\emph{{Odds of a missing location $\\times{k:g}$ in the west zone}}}} \\\\")
+    for m in "DCP":
+        s = ce[f"oeste_k={k}|por_base|{m}"]
+        rows.append(f"\\quad plan {m} & {pct(s['frac_ate_15min'])} & {pct(s['frac_propria_base'])} & "
+                    f"{pct(s['pior_regiao_frac_ate_15min'])} \\\\")
+rows.append("\\multicolumn{4}{l}{\\emph{Odds $\\times3$ in the single most affected region}} \\\\")
+for m in "DC":
+    s = ce[f"adversarial|por_base|{m}"]
+    rows.append(f"\\quad plan {m} & {pct(s['frac_ate_15min'])} & {pct(s['frac_propria_base'])} & "
+                f"{pct(s['pior_regiao_frac_ate_15min'])} \\\\")
+open(f"{OUT}/tab_alocacao.tex", "w").write("\n".join(rows) + "\n")
+put("nOeste", str(ce["n_regioes_oeste"])); put("nAdvAumento", f"{100 * ce['adversarial_aumento']:.0f}")
+put("nOesteTresC", pct(ce["oeste_k=3.0|por_base|C"]["frac_ate_15min"]))
+put("nOesteTresPiorC", pct(ce["oeste_k=3.0|por_base|C"]["pior_regiao_frac_ate_15min"]))
+
+put("nSuavModo", {"tempo": "adjacent half hours", "espaco": "neighboring regions",
+                  "ambos": "neighboring regions and adjacent half hours"}[sv["escolha"]["modo"]])
+put("nSuavOmega", f(sv["escolha"]["omega"], 0))
+dt = sv["desvio_teste"]
+put("nDevC", f(dt["C"], 0)); put("nDevB", f(dt["B"], 0)); put("nDevS", f(dt["S"], 0))
+put("nNivelQueda", pct(1 - sv["nivel"]["verdade_2017"] / sv["nivel"]["C"], 0))
+for b, tb in [(0.05, "Cinco"), (0.3, "Trinta")]:
+    for m in "CBS":
+        v = sv["sim"][f"beta={b}|{m}"]
+        put(f"nSuav{tb}Q{m}", pct(np.mean([x["frac_ate_15min"] for x in v])))
+        put(f"nSuav{tb}H{m}", f(v[0]["horas"], 0)); put(f"nSuav{tb}Pico{m}", str(v[0]["pico"]))
+
+# orcamentos iguais
+rows = []
+difs = []
+for bD in [0.05, 0.1, 0.2, 0.3]:
+    e = pa[f"bD={bD}"]
+    qd = np.mean([x["frac_ate_15min"] for x in e["D"]]); qc = np.mean([x["frac_ate_15min"] for x in e["C"]])
+    wd = np.mean([x["pior_regiao_frac_ate_15min"] for x in e["D"]]); wc = np.mean([x["pior_regiao_frac_ate_15min"] for x in e["C"]])
+    difs.append(qc - qd)
+    rows.append(f"{f(e['D'][0]['horas'], 0)} & {bD:g} & {e['D'][0]['pico']} & {pct(qd)} & {pct(wd)} & "
+                f"{e['beta_C']:.3f} & {e['C'][0]['pico']} & {pct(qc)} & {pct(wc)} \\\\")
+open(f"{OUT}/tab_pares.tex", "w").write("\n".join(rows) + "\n")
+put("nParDifMin", pct(min(difs))); put("nParDifMax", pct(max(difs)))
+
+# meta apertada
+A = lambda k: ap[k]
+put("nApDzeroVzero", pct(A("delta|plano=0.0|verdade=0.0")["frac_ate_15min"]))
+put("nApDumVzero", pct(A("delta|plano=1.0|verdade=0.0")["frac_ate_15min"]))
+put("nApDzeroVum", pct(A("delta|plano=0.0|verdade=1.0")["frac_ate_15min"]))
+put("nApDumVum", pct(A("delta|plano=1.0|verdade=1.0")["frac_ate_15min"]))
+rows = []
+for dp in [0.0, 0.5, 1.0]:
+    cells = [f"{pct(A(f'delta|plano={dp}|verdade={dv}')['frac_ate_15min'])} ({pct(A(f'delta|plano={dp}|verdade={dv}')['pior_regiao_frac_ate_15min'])})"
+             for dv in [0.0, 0.5, 1.0]]
+    rows.append(f"{dp:g} & {f(A(f'delta|plano={dp}|verdade=0.0')['horas'], 0)} & " + " & ".join(cells) + " \\\\")
+open(f"{OUT}/tab_delta_apertado.tex", "w").write("\n".join(rows) + "\n")
+rows = []
+for kk in [3.0, 5.0]:
+    rows.append(f"\\multicolumn{{5}}{{l}}{{\\emph{{Odds $\\times{kk:g}$ in the west zone}}}} \\\\")
+    for m, rot in [("D", "plan D"), ("C", "plan C"), ("P", "plan P"), ("oraculo", "plan from the true demand")]:
+        b5 = ce[f"oeste_k={kk}|por_base|{m}"]; b30 = A(f"oeste_k={kk}|{m}")
+        rows.append(f"\\quad {rot} & {pct(b5['frac_ate_15min'])} & {pct(b5['pior_regiao_frac_ate_15min'])} & "
+                    f"{pct(b30['frac_ate_15min'])} & {pct(b30['pior_regiao_frac_ate_15min'])} \\\\")
+open(f"{OUT}/tab_mnar.tex", "w").write("\n".join(rows) + "\n")
+put("nApOesteCincoC", pct(A("oeste_k=5.0|C")["frac_ate_15min"]))
+put("nApOesteCincoO", pct(A("oeste_k=5.0|oraculo")["frac_ate_15min"]))
+put("nApOesteCincoPiorC", pct(A("oeste_k=5.0|C")["pior_regiao_frac_ate_15min"]))
+put("nApOesteCincoPiorO", pct(A("oeste_k=5.0|oraculo")["pior_regiao_frac_ate_15min"]))
+put("nApOesteTresC", pct(A("oeste_k=3.0|C")["frac_ate_15min"]))
+put("nApOesteTresO", pct(A("oeste_k=3.0|oraculo")["frac_ate_15min"]))
+put("nDeltaMais", pct(D["horas"] and C["horas"] / D["horas"] - 1))
+_pl = np.load("rio_v2_planos.npz")
+_T = 48
+_idx = lambda h: np.concatenate([g * _T + h for g in range(7)])
+put("nGnoite", f(0.5 * (_pl["C"].sum(0) - _pl["G"].sum(0))[_idx(np.r_[0:12])].sum(), 0))
+put("nGdia", f(0.5 * (_pl["G"].sum(0) - _pl["C"].sum(0))[_idx(np.r_[16:40])].sum(), 0))
+put("nPiorRegiaoMesma", "yes" if len({pb[m]["pior_regiao"] for m in "DGCP"}) == 1 else "no")
+
+put("nMfourEssSmall", f"{np.mean([x['ess_mediana'] for x in m4s['S']['30']]):.0f}")
+put("nMfourEssArt", f"{np.mean([x['ess_mediana'] for x in m4a['S']['30']]):.0f}")
+put("nMfourDifArt", pct(np.mean(m4a["dif_rel_media_vs_Smax_S30"])))
+put("nMfourDifArtMax", f"{100 * max(m4a['dif_rel_max_vs_Smax_S30']):.0f}")
+put("nMfourDifSmall", pct(np.mean(m4s["dif_rel_media_vs_Smax_S30"])))
+put("nPermDev", f(pt["deviance_observada"], 0)); put("nPermEstratos", str(pt["estratos"]))
+put("nPermPerm", str(pt["permutacoes"]))
+z = ch["teste_MNAR_p_depende_zona"]
+put("nChiPmin", pct(z["p_min"])); put("nChiPmax", pct(z["p_max"]))
+put("nChiPglobal", pct(ch["p_global"])); put("nChiFaltantes", f(vn[0]["n_faltantes"], 0))
+put("nChiRotulo", pct(vn[0]["frac_faltantes_com_rotulo"], 2))
+put("nChiTVmodelo", f"{vn[0]['TV_modelo_lambda_t']:.3f}"); put("nChiTVunif", f"{vn[0]['TV_uniforme']:.3f}")
+put("nChiTVsegunda", f"{vo[0]['TV_modelo']:.3f}"); put("nChiTVajust", f"{vo[0]['TV_ajustado_MNAR_oos']:.3f}")
+put("nChiDevTipoMin", f(min(v["deviance_zona"] for v in pt["por_tipo"].values()), 0))
+put("nChiPhoraMin", pct(ch["p_por_hora_min"])); put("nChiPhoraMax", pct(ch["p_por_hora_max"]))
+
+import rio_v2_exp as X
+_P = X.preparar()
+put("nOwnTravel", f"{X.rede_de(_P).viagem_propria_media_h * 60:.1f}")
+
+with open(f"{OUT}/numeros.tex", "w") as fh:
+    fh.write("% Gerado por dados/tabelas_v2.py -- nao editar a mao\n")
+    for k, v in mac.items():
+        fh.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")
+print(f"{len(mac)} macros")
+for k, v in mac.items():
+    print(k, v)
