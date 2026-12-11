@@ -824,6 +824,30 @@ def main(etapas):
         salvar("r12", out)
         print("r12 ok", flush=True)
 
+    if "r13" in etapas:
+        # confirmacao da Tabela 6 com sementes separadas das usadas na busca (SEED+5 a SEED+9),
+        # e avaliacao sob a demanda em que metade das sem local precisa de ambulancia
+        r12 = json.load(open("resultados_rio_v2_r12.json", encoding="utf-8"))
+        v_meio = lam["D"] + 0.5 * (lam["C"] - lam["D"])
+        out = {}
+
+        def sim_conf(verdade, c):
+            runs = [simular(verdade, c, rede, TAU, semanas=SEMANAS, seed=SEED + 5 + s_) for s_ in range(NSEM)]
+            return dict(frac_ate_15min=float(np.mean([r_["frac_ate_15min"] for r_ in runs])),
+                        dp=float(np.std([r_["frac_ate_15min"] for r_ in runs], ddof=1)),
+                        frac_regiao=np.mean([r_["frac_regiao"] for r_ in runs], axis=0).tolist())
+        for alvo_q in [0.80, 0.85, 0.90]:
+            for m in "DC":
+                b_ = r12[f"meta={alvo_q}|{m}|propria"]["beta"]
+                c = plano(lam[m], TAU, b_)
+                out[f"meta={alvo_q}|{m}"] = dict(beta=b_, horas=float(c.sum() * 0.5), pico=int(c.sum(0).max()),
+                                                 propria=sim_conf(lam[m], c), sob_C=sim_conf(lam["C"], c),
+                                                 sob_meio=sim_conf(v_meio, c))
+                print("r13", alvo_q, m, round(b_, 4), out[f"meta={alvo_q}|{m}"]["propria"]["frac_ate_15min"],
+                      out[f"meta={alvo_q}|{m}"]["sob_C"]["frac_ate_15min"], flush=True)
+        salvar("r13", out)
+        print("r13 ok", flush=True)
+
     if "cenarios" in etapas:
         out = {}
         oeste = P["blon"] < ZONA_OESTE_LON
@@ -884,4 +908,4 @@ def main(etapas):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios", "r9", "r9b", "r10", "r11", "mascara2", "r12"])
+    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios", "r9", "r9b", "r10", "r11", "mascara2", "r12", "r13"])

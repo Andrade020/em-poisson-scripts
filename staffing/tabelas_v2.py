@@ -501,11 +501,12 @@ for mec, nm in [("aleatorio", "Alea"), ("regional", "Reg"), ("oeste", "Oeste")]:
                 put(f"nMasc{nm}{pl}Pior", pct(-np.mean([(mfr(mk[f"beta=0.3|{mec}|{k}|{pl}|2017r"]) - cheio).min() for k in range(5)])))
     for pl in "DC":
         cel.append(f(np.mean([mk[f"beta=0.3|{mec}|{k}|{pl}|2017r"][0]["horas"] for k in range(5)]), 0))
+    cel.append(pct(-np.mean([(mfr(mk[f"beta=0.3|{mec}|{k}|C|2017r"]) - cheio).min() for k in range(5)])))
     lin.append(rot[mec] + " & " + " & ".join(cel) + r" \\")
 full = [pct(mq(mk[f"beta={bb}|completo|2017r"])) for bb in [0.05, 0.3]]
 hfull = f(mk["beta=0.3|completo|2017r"][0]["horas"], 0)
 lin.append(r"\midrule" + "\n" + r"all locations kept & -- & \multicolumn{2}{c}{" + full[0]
-           + r"} & \multicolumn{2}{c}{" + full[1] + r"} & \multicolumn{2}{c}{" + hfull + r"} \\")
+           + r"} & \multicolumn{2}{c}{" + full[1] + r"} & \multicolumn{2}{c}{" + hfull + r"} & -- \\")
 open(f"{OUT}/tab_mascara.tex", "w").write("\n".join(lin) + "\n")
 put("nMascCompleto", full[1]); put("nMascCompletoCinco", full[0]); put("nMascCompletoH", hfull)
 put("nMascSdMax", pct(max(sds), 1))
@@ -518,17 +519,28 @@ for mec, nm in [("aleatorio", "Alea"), ("regional", "Reg"), ("oeste", "Oeste")]:
 
 # --- rodada 8: dimensionamento por meta de cobertura, suavizador sobre taxas, cruzamentos
 r12 = J("rio_v2_r12")
-lin, gq_meta, gh_meta = [], [], []
+r13 = J("rio_v2_r13")
+lin, gq_meta, gh_meta, falta, sobra = [], [], [], [], []
 for alvo_q, nm in [(0.80, "Oitenta"), (0.85, "OitentaCinco"), (0.90, "Noventa")]:
-    dP, dC, cP = r12[f"meta={alvo_q}|D|propria"], r12[f"meta={alvo_q}|D|sob_C"], r12[f"meta={alvo_q}|C|sob_C"]
-    lin.append(" & ".join([f"{int(round(100 * alvo_q))}\\%", f(dP["horas"], 0), f(cP["horas"], 0),
-                           pct(1 - dP["horas"] / cP["horas"]), f"{dP['pico']}", f"{cP['pico']}",
-                           pct(q(dP)), pct(q(dC)), pct(q(cP))]) + r" \\")
-    put(f"nMeta{nm}HD", f(dP["horas"], 0)); put(f"nMeta{nm}HC", f(cP["horas"], 0))
-    put(f"nMeta{nm}Def", pct(1 - dP["horas"] / cP["horas"]))
-    put(f"nMeta{nm}QD", pct(q(dC))); put(f"nMeta{nm}QC", pct(q(cP)))
-    gq_meta.append(r1(q(cP)) - r1(q(dC))); gh_meta.append(100 * (1 - dP["horas"] / cP["horas"]))
+    eD, eC = r13[f"meta={alvo_q}|D"], r13[f"meta={alvo_q}|C"]
+    qq = lambda e, k: e[k]["frac_ate_15min"]
+    lin.append(" & ".join([f"{int(round(100 * alvo_q))}\\%", f(eD["horas"], 0), f(eC["horas"], 0),
+                           pct(1 - eD["horas"] / eC["horas"]), f"{eD['pico']}", f"{eC['pico']}",
+                           pct(qq(eD, "propria")), pct(qq(eC, "propria")), pct(qq(eD, "sob_C")),
+                           pct(qq(eD, "sob_meio")), pct(qq(eC, "sob_meio"))]) + r" \\")
+    put(f"nMeta{nm}HD", f(eD["horas"], 0)); put(f"nMeta{nm}HC", f(eC["horas"], 0))
+    put(f"nMeta{nm}Def", pct(1 - eD["horas"] / eC["horas"]))
+    put(f"nMeta{nm}QD", pct(qq(eD, "sob_C"))); put(f"nMeta{nm}QC", pct(qq(eC, "propria")))
+    put(f"nMeta{nm}MeioD", pct(qq(eD, "sob_meio"))); put(f"nMeta{nm}MeioC", pct(qq(eC, "sob_meio")))
+    gq_meta.append(r1(qq(eC, "propria")) - r1(qq(eD, "sob_C")))
+    falta.append(round(100 * alvo_q, 1) - r1(qq(eD, "sob_C")))
+    gh_meta.append(100 * (1 - eD["horas"] / eC["horas"]))
+    sobra.append(100 * (eC["horas"] / eD["horas"] - 1))
 open(f"{OUT}/tab_meta.tex", "w").write("\n".join(lin) + "\n")
+put("nMetaFaltaMin", f"{min(falta):.1f}"); put("nMetaFaltaMax", f"{max(falta):.1f}")
+put("nMetaSobraMin", f"{_arred(min(sobra), 0)}"); put("nMetaSobraMax", f"{_arred(max(sobra), 0)}")
+put("nMetaDesvMax", pct(max(max(r13[k]["propria"]["dp"], r13[k]["sob_C"]["dp"]) for k in r13), 1))
+put("nMetaErroMax", f"{max(abs(r13[f'meta={a}|C']['propria']['frac_ate_15min'] - a) for a in [0.8, 0.85, 0.9]) * 100:.1f}")
 put("nMetaGapMin", f"{min(gq_meta):.1f}"); put("nMetaGapMax", f"{max(gq_meta):.1f}")
 put("nMetaDefMin", f"{_arred(min(gh_meta), 0)}"); put("nMetaDefMax", f"{_arred(max(gh_meta), 0)}")
 hd = r12["hetero_delta|D"], r12["hetero_delta|C"]

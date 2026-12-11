@@ -44,12 +44,11 @@ Chicago Data Portal "Crimes - 2001 to Present" file; copies are included here.
 | `rio_v2_dados.py` | data loading; nearest-base assignment of each located call; exposures |
 | `rio_v2_fila.py` | Erlang loss/delay formulas, modified offered load, staffing rules, discrete-event simulation |
 | `verifica_v2.py` | independent checks of the queueing code -> `resultados_verifica_v2.json` |
-| `rio_v2_exp.py` | all experiments; stages `disp suav principal sens delta delta_fino fronteira fronteira_tau2 pares pares_tau2 apertado viagem turnos30 prioridade_agrupada dispersao cenarios r9 r9b r10 r11 mascara mascara2 r12` -> `resultados_rio_v2_<stage>.json`, `rio_v2_planos.npz` |
+| `rio_v2_exp.py` | all experiments; stages `disp suav principal sens delta delta_fino fronteira fronteira_tau2 pares pares_tau2 apertado viagem turnos30 prioridade_agrupada dispersao cenarios r9 r9b r10 r11 mascara mascara2 r12 r13` -> `resultados_rio_v2_<stage>.json`, `rio_v2_planos.npz` |
 | `tabelas_v2.py` | every number and table of the manuscript -> `$SAIDA/numeros.tex`, `$SAIDA/tab_*.tex` (default `../paper/v2`) |
 | `figuras_v2.py` | Figures 1-3 -> `$SAIDA/fig_*.pdf` (default `../paper/v2`) |
 | `esparsidade_rio.py` | cell sparsity at the 10x10 grid resolution (needs `../dados/rio_operacional.py`) |
 | `perm_mnar_tipo.py` | Chicago permutation test stratified by crime type and hour (needs `../dados/pipeline.py`, `../dados/perm_mnar.py` and the Chicago data) |
-| `modelo4_S.py` | population-allocation model: sensitivity of the sample-average estimates to the number of samples S (Supplementary Material) |
 | `checa_teoria.py`, `checa_nivel.py` | numerical checks of theoretical statements (Supplementary Material) |
 
 Mapping to the manuscript:
@@ -58,7 +57,7 @@ Mapping to the manuscript:
 - Table 3 and Figure 3: `fronteira`, `fronteira_tau2`.
 - Table 4: `viagem`, `turnos30`.
 - Table 5: per-base `r9b`, proportional with floor `r10`, without floor `r9b`.
-- Table 6 (sizing to a coverage target): `r12`.
+- Table 6 (sizing to a coverage target): search in `r12`, reported values (separate seeds) in `r13`.
 - Table 7: `pares`, `pares_tau2`.
 - Table 8: `apertado`, with the finer grid in `delta_fino`.
 - Table 9: `cenarios`, `apertado`.
