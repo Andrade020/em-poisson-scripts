@@ -554,6 +554,12 @@ put("nTaxaTrintaH", f(r12["taxa|beta=0.3"][0]["horas"], 0))
 put("nTaxaTrintaQ", pct(np.mean([x["frac_ate_15min"] for x in r12["taxa|beta=0.3"]])))
 put("nTaxaCincoH", f(r12["taxa|beta=0.05"][0]["horas"], 0))
 
+# tempos medios simulados do despacho a chegada (comparacao com o relatorio da Fundacao Saude 2023)
+_vg = J("rio_v2_viagem"); _pb = pr["por_base"]
+_base = [_pb["D"]["resp_media_min"], _pb["C"]["resp_media_min"]] + [_vg[f"beta={b_}|base|{m_}"]["resp_media_min"] for b_ in ["0.2", "0.3"] for m_ in "DC"]
+put("nRespMin", f"{_arred(min(_base), 0)}"); put("nRespMax", f"{_arred(max(_base), 0)}")
+put("nRespVinteC", f(_vg["beta=0.3|vel20|C"]["resp_media_min"])); put("nRespVinteD", f(_vg["beta=0.3|vel20|D"]["resp_media_min"]))
+
 import rio_v2_exp as X
 _P = X.preparar()
 put("nOwnTravel", f"{X.rede_de(_P).viagem_propria_media_h * 60:.1f}")

@@ -1,4 +1,4 @@
-367 macros
+371 macros
 nCallsD 2{,}195
 nCallsC 3{,}056
 nHorasD 13{,}699
@@ -360,6 +360,10 @@ nTaxaDev 48{,}224
 nTaxaTrintaH 7{,}604
 nTaxaTrintaQ 81.7
 nTaxaCincoH 13{,}554
+nRespMin 8
+nRespMax 12
+nRespVinteC 15.5
+nRespVinteD 19.6
 nOwnTravel 6.9
 nSegCinco 12
 nSegVinte 58
