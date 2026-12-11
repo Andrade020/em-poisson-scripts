@@ -1,0 +1,170 @@
+\section{Computational experiments: solvers compared}
+\label{sec:experiments}
+
+All experiments use Python/NumPy implementations of every solver under
+identical stopping rules (relative objective improvement below
+$10^{-10}$--$10^{-12}$ for 6--8 consecutive iterations, as specified per
+script in the replication package); hardware, software versions, seeds,
+and the script-to-table mapping are given in Appendix~\ref{app:data}.
+Projected gradient (PG) follows \citet{guigues2026missing}: Armijo line
+search along the feasible direction on $\{\lambda\ge\varepsilon e\}$
+\citep[cf.][]{iusem2003}. Two further baselines are added: FISTA (projected accelerated gradient
+with backtracking and monotone restart) and L-BFGS-B applied directly to
+$F_N$. The penalized-EM M-step \eqref{eq:mstep} is solved by L-BFGS-B; a
+generalized-EM (GEM) variant replaces it by five PG steps (the number of
+inner steps is a tuning parameter of the variant; five was fixed once and
+not tuned).
+
+\subsection{Synthetic data, fusion-penalized estimator}
+\label{sec:synth}
+
+The simulation draws from model \eqref{eq:thinning} on a $10\times10$ grid
+($|\cI|=100$), with $|\cT|=48$ half-hour windows, $N=104$ periods, diurnal
+intensity profiles with high-demand zones, and cyclical
+$p_t\in[0.05,0.45]$; the penalty uses time groups and the 4-neighbor
+spatial graph, with the original scaling $a_N=N^2$ and a common weight
+$w$ for all groups and edges ($W_G=w_{ij}=w$; throughout this section
+$w$ denotes this raw weight under the $N^2$ scaling, and $\omega=wN^2$
+its reparametrized counterpart of Remark~\ref{rem:repar}), with
+$w\in\{10^{-3},10^{-2}\}$. Table~\ref{tab:synth} reports iterations to a
+$10^{-6}$ relative optimality gap (the global optimum is computed by
+running L-BFGS-B directly on $F_N$ to high precision) and final gaps;
+Figure~\ref{fig:convergence} shows the trajectories.
+
+\begin{table}[t]
+\centering
+\caption{Fusion-penalized estimator on synthetic data
+($|\cI|=100$, $|\cT|=48$, $N=104$). For each solver: first iteration at
+which the relative optimality gap
+$(F_N(\lambda^k)-F_N^\ast)/|F_N^\ast|$ falls below $10^{-6}$, total
+iterations at the solver's own stopping rule, and final relative gap,
+all measured against the same high-precision optimum $F_N^\ast$
+(L-BFGS-B run directly on $F_N$ with \texttt{ftol} $=10^{-14}$). As a
+consistency check, with $w=0$ the EM fixed point reproduces
+the closed form \eqref{eq:closedform} to a maximal relative error of
+$5.7\times10^{-7}$.}
+\label{tab:synth}
+\begin{tabular}{llrrr}
+\toprule
+$w$ & method & iters.\ to $10^{-6}$ & total iters. & final gap \\
+\midrule
+$10^{-3}$ & PG (Armijo) & 47 & 125 & $4.9\times10^{-13}$ \\
+$10^{-3}$ & EM (exact M-step) & 5 & 20 & $<10^{-14}$ \\
+$10^{-3}$ & GEM (5 PG steps) & 10 & 32 & $<10^{-14}$ \\
+\addlinespace
+$10^{-2}$ & PG (Armijo) & 489 & 1010 & $1.9\times10^{-11}$ \\
+$10^{-2}$ & EM (exact M-step) & 4 & 17 & $8.3\times10^{-13}$ \\
+$10^{-2}$ & GEM (5 PG steps) & 94 & 211 & $4.5\times10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_convergence.pdf}
+\caption{Objective gap to the global optimum versus iteration for the
+fusion-penalized estimator on synthetic data, for penalty weights
+$w=10^{-3}$ (left) and $w=10^{-2}$ (right). Increasing the weight by a
+factor of ten multiplies the total PG iteration count by eight while
+leaving EM essentially unchanged, as predicted by Remark~\ref{rem:rate}.}
+\label{fig:convergence}
+\end{figure}
+
+Two regularities stand out. First, both methods reach the same global
+optimum, as guaranteed by convexity. Second, the penalty weight degrades
+PG (total iteration count $\times8$ from $w=10^{-3}$ to $10^{-2}$) but
+not EM, consistent with Remark~\ref{rem:rate}.
+
+\subsection{Exact mixture EM for the population-allocation model}
+\label{sec:mixem-exp}
+
+For the sample-average objective \eqref{eq:saa} with $S=30$ samples (the
+setting of \citealp{guigues2026missing}), both methods were run at a small
+scale ($|\cI|=25$, $|\cT|=4$, $N=100$) and at the scale of the original
+article ($|\cI|=76$, $|\cT|=168$, $N=104$). Both reached the same
+stationary point (maximal relative discrepancy $1.6\times10^{-3}$), and a
+multistart study at the small scale (five random initializations)
+returned the same final objective to four decimals in every run,
+suggesting a benign landscape in this regime. EM descent was monotone at
+every iteration, as guaranteed by Proposition~\ref{prop:mixture}. At
+article scale, with synthetic data and one event type, EM required 20
+iterations and 3.3\,s against 116 iterations and 38.3\,s for PG (medians of
+three runs), about 12 times faster, both in our own Python
+implementation. These times are not comparable with the calibration times
+reported by \citet{guigues2026missing} for the full Rio data, which use a
+different implementation, three priorities and other stopping rules; we
+claim only the relative speed of the two algorithms under identical
+conditions.
+
+EM and PG solve the sample-average problem, not the likelihood of the
+population model, and with a fixed number of samples $S$ the maximizer of
+\eqref{eq:saa} does not converge to the maximizer of the exact likelihood.
+We therefore checked how much the estimates depend on $S$. At the small
+scale, the effective number of samples carrying the responsibilities at
+convergence, $1/\sum_s(\gamma^n_s)^2$, has median \nMfourEssSmall{} of 30, so
+the mixture is not degenerate, and the estimates with $S=30$ differ from
+those with $S=3000$ by \nMfourDifSmall\% on average. At article scale the
+median effective number falls to \nMfourEssArt{} of 30, and the estimates
+with $S=30$ differ from those with $S=300$ by \nMfourDifArt\% on average and
+by up to \nMfourDifArtMax\% for single cells. With $S=30$ the estimates of
+individual cells are therefore not converged in $S$ in this experiment. We
+did not establish how many samples suffice in general; the closed-form
+M-step makes several hundred affordable. The population plan P of the main
+text is a plug-in allocation and does not use this estimator, so it is not
+affected.
+
+\subsection{Real data: a four-solver benchmark run to convergence}
+\label{sec:realdata}
+
+This benchmark uses the unpenalized estimator ($w=0$), which has the
+closed form \eqref{eq:closedform}; it is a check that the iterative solvers
+reach that solution and a measure of their cost, not a ranking for the
+penalized problem, for which Table~\ref{tab:synth} is the relevant
+comparison. The estimator was fitted to
+three large urban event datasets: New York motor-vehicle collisions
+(2.27M events), Chicago crimes 2019--2026 (1.80M), and Seattle fire/EMS
+calls (2.19M), with hourly windows, $|\cT|=168$, and $10\times10$ grids.
+Every solver was run \emph{to convergence} (cap $2\times10^4$ first-order
+iterations, never reached), with three repeated timings.
+Table~\ref{tab:real} reports the results.
+
+\begin{table}[t]
+\centering
+\caption{Four solvers on real data ($w=0$; median wall-clock of three
+runs; iterations to a $10^{-8}$ relative gap to the best objective found
+by any solver). All four solvers reach the same optimum on every dataset
+(relative discrepancies below $5\times10^{-9}$).}
+\label{tab:real}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+dataset & solver & total iters. & median time (s) &
+iters.\ to $10^{-8}$ & time to $10^{-8}$ (s) \\
+\midrule
+New York & PG (Armijo) & 5{,}392 & 1.44 & 4{,}271 & 1.16 \\
+ & FISTA & 787 & \textbf{0.40} & 697 & \textbf{0.33} \\
+ & L-BFGS-B & 280 & 1.02 & 280 & 1.02 \\
+ & EM & \textbf{38} & 5.16 & \textbf{7} & 3.81 \\
+\addlinespace
+Chicago & PG (Armijo) & 3{,}900 & 1.62 & 2{,}987 & 1.23 \\
+ & FISTA & 501 & \textbf{0.42} & 413 & \textbf{0.34} \\
+ & L-BFGS-B & 239 & 0.82 & 239 & 0.82 \\
+ & EM & \textbf{17} & 4.47 & \textbf{6} & 3.63 \\
+\addlinespace
+Seattle & PG (Armijo) & 8{,}553 & 3.79 & 6{,}695 & 3.02 \\
+ & FISTA & 594 & \textbf{0.54} & 476 & \textbf{0.41} \\
+ & L-BFGS-B & 370 & 1.93 & 370 & 1.93 \\
+ & EM & \textbf{34} & 7.85 & \textbf{5} & 4.88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Run to convergence, all four solvers reach the same solution. PG needs
+3{,}900--8{,}553 Armijo iterations, so a run capped in the low thousands
+stops far from the optimum. In wall-clock time FISTA is fastest
+(0.40--0.54\,s) and L-BFGS-B second. EM needs few outer iterations, but
+each one contains an inner optimization, and it is the slowest here
+(4.5--7.9\,s). For the population-allocation model
+(Section~\ref{sec:mixem-exp}) the M-step is closed form and EM is the
+faster method. We therefore recommend FISTA or L-BFGS-B for the
+fusion-penalized model and EM for the population-allocation model.

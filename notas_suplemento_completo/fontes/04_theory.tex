@@ -1,0 +1,170 @@
+\section{Asymptotic theory of the penalized estimator}
+\label{sec:theory}
+
+No asymptotic theory was given in \citet{guigues2026missing} for the
+penalized estimator \eqref{eq:pen-est}. This section provides it, and shows
+that the behavior of $\hat\theta_N$ is governed entirely by the rate of the
+penalty scale $a_N$ relative to the sample size. Throughout,
+$\theta^0=(\lambda^0,p^0)$ denotes the true parameter and
+$I=I(\theta^0)$ the Fisher information \eqref{eq:fisher}.
+
+\begin{assumption}
+\label{ass:main}
+(i) $\lambda^0_{c,i,t}>\varepsilon$ and
+$\varepsilon<p^0_{c,t}<1-\varepsilon$ for all $(c,i,t)$;
+(ii) the weights $W_G\ge0$, $w_{ij}=w_{ji}\ge0$, and hence $Q$, are
+fixed (they do not vary with $N$), and the scale $a_N\ge0$, which
+carries all the dependence on sample size, is deterministic;
+(iii) $N\to\infty$ with $|\cC|,|\cI|,|\cT|$ fixed;
+(iv) the design is balanced: $N_{c,t}\equiv N$ for all $(c,t)$.
+\end{assumption}
+
+\noindent Part (iv) cannot be checked in the Rio data, because the unlocated
+calls carry no date.
+
+Let $\bar L(\theta):=\lim_NN^{-1}\E L_N(\theta)$ denote the population
+log-likelihood (given explicitly in Appendix~\ref{app:proof}).
+
+\begin{theorem}
+\label{thm:main}
+Let Assumption~\ref{ass:main} hold, let $\hat\theta_N$ solve
+\eqref{eq:pen-est}, and let $\zeta\sim\Norm(0,I)$.
+\begin{itemize}
+\item[(i)] \emph{(Vanishing penalty.)} If $a_N/\sqrt N\to0$, then
+$\sqrt N(\hat\theta_N-\theta^0)\xrightarrow{d}\Norm(0,I^{-1})$:
+the same limit as the unpenalized MLE.
+\item[(ii)] \emph{(Critical scaling.)} If $a_N/\sqrt N\to c\in(0,\infty)$,
+then
+$\sqrt N(\hat\theta_N-\theta^0)\xrightarrow{d}
+\Norm\bigl(-c\,I^{-1}Q\theta^0,\;I^{-1}\bigr)$.
+The asymptotic bias vanishes if and only if $Q\theta^0=0$ (equivalently
+$\theta^{0\top}Q\theta^0=0$, since $Q\succeq0$), i.e., iff the true
+intensities are exactly constant within every window group with
+$W_G>0$ and across every connected component of the zone graph with
+edges $\{w_{ij}>0\}$, and the true $p$'s are exactly constant within
+every window group with $W_G>0$.
+\item[(iii)] \emph{(Proportional penalty.)} If $a_N/N\to a\in(0,\infty)$
+and $Q\theta^0=0$, then
+$\sqrt N(\hat\theta_N-\theta^0)\xrightarrow{d}
+\Norm\bigl(0,(I+aQ)^{-1}I(I+aQ)^{-1}\bigr)$.
+If $Q\theta^0\ne0$, then $\hat\theta_N\to\theta^\ast_a
+:=\argmin_{\theta\in\Theta_\varepsilon}
+\{-\bar L(\theta)+\tfrac a2\theta^\top Q\theta\}\ne\theta^0$ almost
+surely. If, in addition, the following two conditions, specific to
+this regime, hold:
+\begin{itemize}
+\item[(iii-a)] $a_N/N=a+o(N^{-1/2})$;
+\item[(iii-b)] $\varepsilon<(1-p^0_{c,t})\lambda^0_{c,i,t}$ for all
+$(c,i,t)$, which holds for $\varepsilon$ small and guarantees that
+$\theta^\ast_a$ is interior to $\Theta_\varepsilon$
+(Lemma~\ref{lem:interior});
+\end{itemize}
+then $\sqrt N(\hat\theta_N-\theta^\ast_a)\xrightarrow{d}
+\Norm\bigl(0,\bar H_a^{-1}\Sigma_a\bar H_a^{-1}\bigr)$, where
+$\bar H_a=-\nabla^2\bar L(\theta^\ast_a)+aQ$ and $\Sigma_a$ is the
+covariance of the per-period score at $\theta^\ast_a$.
+\item[(iv)] \emph{(Super-critical penalty.)} If $a_N/N\to\infty$, in
+particular for the scaling $a_N=N^2$ with fixed weights used in
+\citet{guigues2026missing}, and $Q\theta^0=0$, then
+$\sqrt N(\hat\theta_N-\theta^0)\xrightarrow{d}
+\Pi(\Pi^\top I\,\Pi)^{-1}\Pi^\top\zeta$, the limit law of the MLE constrained
+to $\theta^0+\ker Q$, where the columns of $\Pi$ form an orthonormal basis
+of $\ker Q$. If $Q\theta^0\ne0$, then $\hat\theta_N$ is inconsistent: almost surely
+$\hat\theta_N\to\theta^{\ast\ast}
+:=\argmin_{\theta\in\ker Q\cap\Theta_\varepsilon}\{-\bar L(\theta)\}$,
+which is unique by strict convexity, and in particular
+$\liminf_N\|\hat\theta_N-\theta^0\|\ge\mathrm{dist}(\theta^0,\ker Q)>0$.
+\end{itemize}
+\end{theorem}
+
+The proof (Appendix~\ref{app:proof}) exploits the convexity of $F_N$: the
+rescaled objective admits the quadratic representation of the basic
+corollary of \citet{hjort1993}, with the penalty contributing the two terms
+$(a_N/\sqrt N)u^\top Q\theta^0+(a_N/2N)u^\top Qu$; the four regimes
+studied here correspond to four of the possible limits of this
+pair.\footnote{In the intermediate regime $a_N/\sqrt N\to\infty$ with
+$a_N/N\to0$, the same argument gives the limit of regime (i) when
+$Q\theta^0=0$. When $Q\theta^0\ne0$ the estimator remains consistent,
+but the bias dominates: rescaling by $N/a_N$ instead of $\sqrt N$ gives
+$(N/a_N)(\hat\theta_N-\theta^0)\xrightarrow{p}-I^{-1}Q\theta^0$.} Regime (iv) uses epi-convergence
+\citep{geyer1994,kato2009}. The theorem is the likelihood
+analogue of the ridge ($\gamma=2$) case of \citet[Thms.~1--2]{knight2000},
+who treat penalized least squares.
+
+\begin{corollary}
+\label{cor:ci}
+Under Assumption~\ref{ass:main} and $a_N=o(\sqrt N)$, the asymptotic
+$1-\alpha$ confidence intervals of \citet{guigues2026missing}, built from
+the diagonal of $[I(\hat\theta_N)]^{-1}/N$, are asymptotically valid for
+the \emph{penalized} estimator.
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:main}(i), $\hat\theta_N\xrightarrow{p}\theta^0$ and
+$\sqrt N(\hat\theta_N-\theta^0)\xrightarrow{d}\Norm(0,I^{-1})$. The map
+$\theta\mapsto I(\theta)$ in \eqref{eq:fisher} is continuous at
+$\theta^0$ (its entries are rational in $(\lambda,p)$ with nonvanishing
+denominators on $\Theta_\varepsilon$), so
+$I(\hat\theta_N)\xrightarrow{p}I\succ0$ and Slutsky's theorem yields the
+claim.
+\end{proof}
+
+\begin{remark}[Recommended reparametrization]
+\label{rem:repar}
+In the parametrization of \citet{guigues2026missing} the weights multiply
+$N_{c,t}N_{c,t'}$, so $a_N=N^2$: regime (iv). Consistency for
+$\lambda^0$ then requires \emph{exact} within-group homogeneity; and if the spatial
+neighborhood graph is connected with all edge
+weights positive, $Q\theta^0=0$ forces the intensities to be constant
+across all zones, far stronger than the motivating idea that grouped
+intensities are ``close but not necessarily equal''. Redefining
+$W_G=\omega/(N_{c,t}N_{c,t'})$ (equivalently, not multiplying the
+penalty by $N_{c,t}N_{c,t'}$) with $\omega$ fixed changes nothing at any
+finite sample size under the balanced design, since for each fixed $N$
+the map $\omega=W_GN^2$ is a bijection between the two parametrizations
+and merely relabels the cross-validation grid (for unbalanced designs
+the two conventions differ within groups, cf.\
+Remark~\ref{rem:unbalanced}); however, it places the estimator in
+regime (i), delivering
+$\sqrt N$-consistency, asymptotic normality, and Corollary~\ref{cor:ci}.
+On this scale a weight has the same meaning for any length of record;
+Section~\ref{sec:transfer} shows how much the effective weight varies across
+datasets under the original scaling.
+\end{remark}
+
+\begin{remark}[Why SCAD-type arguments cannot apply]
+\label{rem:scad}
+The oracle theory of \citet{fan2001} and \citet{fan2004} requires the
+penalty to be singular at the origin
+($\liminf_{\vartheta\downarrow0}p'_{\lambda_n}(\vartheta)/\lambda_n>0$;
+condition (3.5) of \citealp{fan2001}), which the quadratic penalty
+violates for \emph{every} tuning sequence, and requires the maximal
+penalty curvature at the truth to vanish, whereas here it is of order
+$a_N/N$. Under the $N^2$ scaling both requirements fail; the correct
+category for \eqref{eq:pen-est} is the ridge regime of
+\citet{knight2000}, as formalized by Theorem~\ref{thm:main}.
+\citet{potscher2009} caution that pointwise limits of penalized MLEs can
+be non-uniform; accordingly, Theorem~\ref{thm:main} assumes deterministic
+weights, and cross-validated weights satisfying
+$\hat a_N/\sqrt N\to0$ in probability preserve regime (i): the penalty
+enters the rescaled objective only through the two terms of
+\eqref{eq:pen-exp} in Appendix~\ref{app:proof}, both of which then vanish
+in probability, and
+Slutsky's theorem yields the same limit.
+\end{remark}
+
+\begin{remark}[Finite-sample counterpart]
+\label{rem:spokoiny}
+The finite-sample theory of \citet{spokoiny2017} for quadratically
+penalized MLEs centers its Fisher and Wilks expansions at the penalized
+target $\theta^\ast_G=\argmax\E L_G$, with penalization bias bounded by
+$\|D(\theta^\ast-\theta^\ast_G)\|^2\le\|G\theta^\ast\|^2$ (his
+Remark~2.4; there $D^2$ is the total Fisher information, unrelated to
+the window lengths $D_t$) and accuracy governed by an effective dimension
+$p_G=\tr(D_G^{-1}V^2D_G^{-1})$. With $G^2=a_NQ$ the bias bound equals
+$a_N\,\theta^{\ast\top}Q\theta^\ast$: normality holds around a target
+whose distance to the truth does not vanish unless the weights are
+downscaled, the non-asymptotic counterpart of regimes (iii)--(iv).
+See also \citet{spokoiny2012} and, for alternating
+maximization inheriting these expansions, \citet{andresen2016}.
+\end{remark}

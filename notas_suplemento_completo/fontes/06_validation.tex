@@ -1,0 +1,116 @@
+\section{Further checks on other datasets}
+\label{sec:validation}
+
+This section collects checks of the correction on datasets with nearly
+complete locations. They are sanity checks of the estimator and of the code:
+the missingness mechanism is imposed exactly as the model assumes, and we
+report how well the estimator recovers the observed full-coordinate data. Data sources are described in
+Section~\ref{app:data}.
+
+\subsection{The level bias of discarding}
+\label{sec:oos}
+
+Under model \eqref{eq:thinning} the total count per window, located plus
+unlocated, is observable. Table~\ref{tab:dose} compares two predictors of
+the total count per hour of the week, out of sample with leave-one-month-out
+folds: the historical rate of located events, which is what discarding
+implies, and the historical rate of all events, which is what the corrected
+estimator implies for the total. The comparison measures only the level bias
+of discarding against the extra variance of using all events. It does not
+test the spatial allocation. For a window with exposure $ND$ and total rate
+$S$, the located-count rate has bias $-pS$ and variance $(1-p)S/(ND)$, while
+the all-count rate is unbiased with variance $S/(ND)$; correcting pays when
+$p^2S^2>pS/(ND)$, that is, when $pSND>1$. Where it starts to pay therefore
+depends on the exposure and the resolution as well as on $p$. In the table it
+pays clearly at missingness rates of 7\% and 12\%; at Seattle's 0.24\% the gain
+is negligible. The fold standard errors are descriptive, since training sets
+overlap and include months later than the test month.
+
+\begin{table}[t]
+\centering
+\caption{Out-of-sample reduction in mean squared error, predicting the
+total count per hour of the week, from using all events rather than located
+events only. Fold exposure is the number of observed days divided by seven.}
+\label{tab:dose}
+\small
+\begin{tabular}{lrrr}
+\toprule
+dataset (window) & missing rate & pooled gain & fold-level gain, \% (mean $\pm$ SE) \\
+\midrule
+Seattle fire/EMS (2018--26) & 0.24\% & $+0.3\%$ & $+0.1\pm0.2$ \\
+Chicago crimes (2019--26) & 1.4\% & $+0.6\%$ & $-0.1\pm0.7$ \\
+New York collisions (2022--26) & 7.3\% & $+8.9\%$ & $+2.6\pm3.2$ \\
+New York collisions (2013--19) & 12.1\% & $+29.1\%$ & $+18.8\pm3.8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Amputation}
+\label{sec:amputation}
+
+Following \citet{schouten2018}, four nearly complete datasets are treated
+as ground truth: Chicago crimes (98.6\% located), Seattle fire/EMS calls
+(99.8\%), Brazilian federal-highway accidents (DATATRAN 2017--2025, 632{,}503
+events with essentially complete coordinates) and their Rio de Janeiro state
+subset. Each event then loses its location with an hour-dependent
+probability $p_t\in[0.15,0.35]$ (mean 0.25), independent of the zone, in 200
+masking replicates.
+
+\begin{table}[t]
+\centering
+\caption{Amputation benchmarks (200 masking replicates, mean missingness
+0.25): relative $\ell^1$ intensity recovery error (mean $\pm$ masking
+standard deviation, in percentage points) of the corrected estimator versus
+discarding, and coverage of nominal 90\% Fisher intervals for $p_t$ (Monte
+Carlo standard error in parentheses, computed from per-replicate average
+coverage).}
+\label{tab:amputation}
+\begin{tabular}{lrrr}
+\toprule
+dataset (zones) & corrected & discarding & coverage of $p_t$ \\
+\midrule
+Chicago ($6\times6$ grid) & 2.0\% $\pm$ 0.03 & 23.4\% $\pm$ 0.03 & 0.902 (0.002) \\
+Seattle ($6\times6$ grid) & 3.0\% $\pm$ 0.04 & 23.2\% $\pm$ 0.04 & 0.900 (0.002) \\
+Brazil DATATRAN (27 states) & 3.2\% $\pm$ 0.04 & 23.0\% $\pm$ 0.05 & 0.901 (0.002) \\
+RJ state ($6\times6$ grid) & 10.1\% $\pm$ 0.15 & 23.2\% $\pm$ 0.19 & 0.898 (0.002) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The results (Table~\ref{tab:amputation}) are what the construction implies:
+discarding misses about the mean missingness, and the corrected estimator
+recovers the intensities up to sampling noise, which dominates on the sparse
+Rio de Janeiro state grid. The empirical coverage of the Wald intervals for
+$p_t$ is close to nominal.
+Coverage of the intervals for $\lambda$ was checked in a fully synthetic
+simulation ($|\cI|=25$, $|\cT|=24$, $N=104$, 1{,}000 replicates): 0.898 (Monte
+Carlo standard error 0.0004) at nominal 0.90. That simulation has dense
+counts; at the sparsity of the Rio base regions, normal approximations for
+single cells should not be relied on. On the Rio de Janeiro state grid, the
+penalized estimator with $\omega\in\{0,3\times10^2,\dots,3\times10^4\}$
+increased the recovery error for every positive $\omega$ of the grid; the
+grid does not contain values between 0 and $3\times10^2$, so we only
+conclude that strong smoothing hurts on that highway network; we did not
+check why.
+
+\subsection{Weight scaling across datasets}
+\label{sec:transfer}
+
+The same raw weight $w=10^{-4}$ under the original $N^2$ scaling reduced
+out-of-sample per-zone prediction error by 34\% in New York ($N=729$ weeks)
+but increased it by 7\% in Chicago ($N=393$) and by 133\% in Seattle
+($N=1{,}185$). This follows from the arithmetic of the scaling, since the
+effective coefficient $wN^2$ varies by a factor of nine across these
+datasets, and it illustrates why a raw weight has no fixed meaning. Under the
+reparametrization, a single 60/20/20 split of weeks with a seven-point grid
+of $\omega$ chose $\omega^\ast=10^3$ in New York (test error 219 against
+1{,}218 unpenalized) and $\omega^\ast=0$ in Chicago and Seattle, in each case
+the test-optimal value of the grid. This is an illustration on three
+datasets, not a test of the asymptotic result.
+
+\subsection{New York coarse labels}
+
+In the New York collision data of 2013--2019, 16\% of the events without coordinates carry
+a borough label. Because the labeled subset is itself selective, a second
+missingness mechanism is confounded with the first, and we do not use this
+dataset in the main text.

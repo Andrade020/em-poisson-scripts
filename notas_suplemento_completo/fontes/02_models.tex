@@ -1,0 +1,145 @@
+\section{Models and estimators}
+\label{sec:models}
+
+This section restates the framework of \citet{guigues2026missing} in the
+notation used throughout the Supplementary Material. The notation follows
+the grid formulation of that paper, with zones $i\in\cI$; in the main text
+the zones are the base regions. Let $\cC$, $\cI$, and $\cT$ denote finite sets of
+event types, spatial zones, and time windows; window $t$ has duration $D_t>0$
+and the model is periodic (e.g., $\cT$ partitions one week). For each pair
+$(c,t)$ there are $N_{c,t}$ i.i.d.\ observation periods (e.g., weeks),
+indexed $n=1,\dots,N_{c,t}$; the $N_{c,t}$ are \emph{fixed by the sampling
+design}, since they count replication periods, not random events. A
+balanced design, $N_{c,t}\equiv N$, is assumed for notational simplicity
+(see Remark~\ref{rem:unbalanced}). Throughout, $e$ denotes the all-ones
+vector.
+
+\subsection{Thinned Poisson model with missing locations}
+\label{sec:model2}
+
+The number of type-$c$ events in zone $i$ and window $t$ of period $n$ is
+Poisson with mean $\lambda_{c,i,t}D_t$. Each event independently fails to
+report its location with probability $p_{c,t}\in(0,1)$, which may depend on
+the type and the window but \emph{not} on the zone. By Poisson thinning, the
+observed data in period $n$ are independent counts
+\begin{equation}
+\label{eq:thinning}
+M^1_{c,i,t,n}\sim\mathrm{Poisson}\bigl((1-p_{c,t})\lambda_{c,i,t}D_t\bigr),
+\qquad
+M^0_{c,t,n}\sim\mathrm{Poisson}\bigl(p_{c,t}S_{c,t}D_t\bigr),
+\qquad
+S_{c,t}:=\sum_{i\in\cI}\lambda_{c,i,t},
+\end{equation}
+where $M^1$ collects the located events by zone and $M^0$ the unlocated
+events, with only their type and window observed. All counts in
+\eqref{eq:thinning} are mutually independent within a period, and the
+full vectors of counts are i.i.d.\ across periods. Collect the parameters in
+$\theta=(\lambda,p)\in\R^d$, $d=|\cC||\cI||\cT|+|\cC||\cT|$. Writing
+$M^1_{c,i,t,\cdot}:=\sum_nM^1_{c,i,t,n}$ and
+$M^0_{c,t,\cdot}:=\sum_nM^0_{c,t,n}$, the observed-data log-likelihood is,
+up to an additive constant,
+\begin{equation}
+\label{eq:loglik}
+L_N(\theta)=\sum_{c,t}\Bigl(-ND_tS_{c,t}
++M^0_{c,t,\cdot}\log S_{c,t}
++\sum_iM^1_{c,i,t,\cdot}\log\lambda_{c,i,t}
++M^0_{c,t,\cdot}\log p_{c,t}
++M^1_{c,\cdot,t,\cdot}\log(1-p_{c,t})\Bigr)
+\end{equation}
+(the omitted constant absorbs the factorials and the terms
+$(M^0_{c,t,\cdot}+M^1_{c,\cdot,t,\cdot})\log D_t$).
+According to \citet{guigues2026missing}, the unpenalized MLE is available
+in closed form:
+$\hat p_{c,t}=M^0_{c,t,\cdot}/(M^0_{c,t,\cdot}+M^1_{c,\cdot,t,\cdot})$ and
+\begin{equation}
+\label{eq:closedform}
+\hat\lambda_{c,i,t}
+=\frac{\hat S_{c,t}\,M^1_{c,i,t,\cdot}}{M^1_{c,\cdot,t,\cdot}},
+\qquad
+\hat S_{c,t}=\frac{M^1_{c,\cdot,t,\cdot}+M^0_{c,t,\cdot}}{ND_t}:
+\end{equation}
+the empirical located rates, inflated by the factor
+$1/(1-\hat p_{c,t})$. These formulas give the unconstrained maximizer
+when all the counts involved are positive; the constrained estimator on
+$\Theta_\varepsilon$ below coincides with them when they satisfy the
+bounds, which under Assumption~\ref{ass:main}(i) happens almost surely
+for all large $N$. The Fisher information per observation period,
+$I(\theta)$, is block diagonal across $(c,t)$ and across the $\lambda$- and
+$p$-blocks --- the latter because $L_N$ is additively separable in
+$(\lambda,p)$, so the mixed second derivatives vanish identically, not
+merely in expectation --- with
+\begin{equation}
+\label{eq:fisher}
+\bigl(I^{(c,t)}_\lambda\bigr)_{ij}
+=\frac{p_{c,t}D_t}{S_{c,t}}
++\mathbf 1_{\{i=j\}}\frac{(1-p_{c,t})D_t}{\lambda_{c,i,t}},
+\qquad
+I^{(c,t)}_p=\frac{D_tS_{c,t}}{p_{c,t}(1-p_{c,t})},
+\end{equation}
+positive definite whenever $\lambda>0$ and $0<p<1$
+\citep{guigues2026missing}.
+
+\subsection{Penalized estimator}
+\label{sec:penalized}
+
+To exploit prior knowledge that intensities are similar across pre-specified
+groups of windows $G\in\cG$ (with weights $W_G\ge0$) and across neighboring
+zones (weights $w_{ij}\ge0$), \citet{guigues2026missing} minimize the
+penalized negative log-likelihood. The regularization term is a positive
+semidefinite quadratic form; with a balanced design it can be written as
+$\tfrac{a_N}{2}\theta^\top Q\theta$, where $Q\succeq0$ is the weighted
+graph-Laplacian-type matrix defined by
+\begin{equation}
+\label{eq:Q}
+\theta^\top Q\theta
+=\sum_{c,i}\sum_{G\in\cG}W_G\!\!\sum_{t,t'\in G}\!(\lambda_{c,i,t}-\lambda_{c,i,t'})^2
++\sum_{c,t}\sum_{i,j}w_{ij}(\lambda_{c,i,t}-\lambda_{c,j,t})^2
++\sum_{c}\sum_{G\in\cG}W_G\!\!\sum_{t,t'\in G}\!(p_{c,t}-p_{c,t'})^2,
+\end{equation}
+and $a_N\ge0$ is a scale factor. The estimator studied in this paper is
+\begin{equation}
+\label{eq:pen-est}
+\hat\theta_N\in\argmin_{\theta\in\Theta_\varepsilon}F_N(\theta),
+\qquad
+F_N(\theta):=-L_N(\theta)+\frac{a_N}{2}\,\theta^\top Q\theta,
+\end{equation}
+with
+$\Theta_\varepsilon=\{\lambda\ge\varepsilon e\}\times\{\varepsilon\le
+p_{c,t}\le1-\varepsilon\}$ for a small $\varepsilon>0$. In
+\citet{guigues2026missing} the weights multiply
+$N_{c,t}N_{c,t'}$, i.e., $a_N=N^2$ with $W_G,w_{ij}$ held fixed, a point
+that Section~\ref{sec:theory} shows to be consequential. $F_N$ is convex,
+since $-L_N$ is a nonnegative combination of linear terms and negative
+logarithms of affine functions, and $Q\succeq0$.
+
+\subsection{Population-based allocation model}
+\label{sec:model4}
+
+A second model of \citet{guigues2026missing} posits that an unlocated event
+belongs to zone $i$ with probability $\pi_i$ proportional to the zone's
+population. Its log-likelihood involves, for each observation, a sum over
+all allocations of $M^0_{c,t,n}$ events to zones, which is intractable;
+the proposal of \citet{guigues2026missing} replaces it by a sample-average
+approximation. For each $(c,t,n)$, let
+$(M^{s,n}_i)_{i\in\cI}$, $s=1,\dots,S$, be i.i.d.\ draws from the
+multinomial law with $M^0_{c,t,n}$ trials and cell probabilities $\pi$,
+held fixed thereafter (common random numbers). The resulting objective is
+\begin{equation}
+\label{eq:saa}
+\hat\ell_S(\lambda)
+=-\sum_{c,t,n}\log u_{c,t,n}(\lambda),
+\qquad
+u_{c,t,n}(\lambda)
+=\frac1S\sum_{s=1}^S\prod_{i\in\cI}
+e^{-\lambda_{c,i,t}D_t}\,
+\frac{(\lambda_{c,i,t}D_t)^{a^{s,n}_i}}{a^{s,n}_i!},
+\end{equation}
+where $a^{s,n}_i:=M^{s,n}_i+M^1_{c,i,t,n}$; equivalently,
+$\hat\ell_S=\sum_{c,t}ND_tS_{c,t}-\sum_{c,t,n}\log\bigl(e^{S_{c,t}D_t}
+u_{c,t,n}\bigr)$, the factor $e^{-S_{c,t}D_t}$ being common to all $S$
+terms. This is the objective implemented in the LASPATED software.
+\citet{guigues2026missing} minimize
+\eqref{eq:saa} by projected gradient over $\{\lambda\ge\varepsilon e\}$;
+the objective is nonconvex. Section~\ref{sec:em} shows that
+\eqref{eq:saa} is exactly a finite-mixture likelihood, which yields an
+exact EM algorithm with a closed-form M-step.

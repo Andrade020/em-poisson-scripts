@@ -1,0 +1,363 @@
+\section{Proof of Theorem~\ref{thm:main}}
+\label{app:proof}
+
+Two lemmas are recorded first.
+
+\begin{lemma}[Convexity]
+\label{lem:convex}
+For every $N$ and $a_N\ge0$, $F_N$ is convex on $\Theta_\varepsilon$.
+Moreover $-\bar L$, with $\bar L(\theta):=\lim_NN^{-1}\E L_N(\theta)$, is
+\emph{strictly} convex on $\Theta_\varepsilon$, so for every $a\ge0$ the
+population objective
+$f_a(\theta)=-\bar L(\theta)+\tfrac a2\theta^\top Q\theta$ is strictly
+convex with a unique minimizer over $\Theta_\varepsilon$ (existence
+follows from coercivity: the linear terms $D_tS_{c,t}$ dominate the
+logarithms as $\|\lambda\|\to\infty$ and the penalty is nonnegative),
+and $\theta^0$ is the unique minimizer of $-\bar L$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:loglik}, $-L_N$ is a nonnegative combination of linear
+functions of $\theta$ and terms $-\log(\cdot)$ of affine functions
+(namely $S_{c,t}$, $\lambda_{c,i,t}$, $p_{c,t}$, $1-p_{c,t}$), hence
+convex; the penalty is convex since $Q\succeq0$. Taking expectations,
+$\bar L(\theta)=\sum_{c,t}\bigl(-D_tS_{c,t}
++p^0_{c,t}S^0_{c,t}D_t\log(p_{c,t}S_{c,t})
++\sum_i(1-p^0_{c,t})\lambda^0_{c,i,t}D_t
+\log((1-p_{c,t})\lambda_{c,i,t})\bigr)$ up to constants, the expected
+log-likelihood of a correctly specified regular model. Direct
+differentiation gives $\nabla\bar L(\theta^0)=0$ ($\theta^0$ is interior
+by Assumption~\ref{ass:main}(i)), so the strict concavity of $\bar L$
+established below makes $\theta^0$ its unique maximizer over
+$\Theta_\varepsilon$; equivalently, identifiability of $(\lambda,p)$
+from the means $(1-p)\lambda_iD_t$ and $pSD_t$ yields the same
+conclusion via the Kullback--Leibler inequality. Strict convexity of $-\bar L$ on
+$\Theta_\varepsilon$ holds because, for each $(c,t)$, its Hessian in
+$\lambda_{c,\cdot,t}$ equals
+$\frac{p^0_{c,t}S^0_{c,t}D_t}{S_{c,t}^2}\,ee^\top
++\operatorname{diag}\bigl((1-p^0_{c,t})\lambda^0_{c,i,t}D_t/
+\lambda_{c,i,t}^2\bigr)\succ0$, and the $p$-terms are strictly convex in
+$p_{c,t}$ on $(\varepsilon,1-\varepsilon)$.
+\end{proof}
+
+\begin{lemma}[Convex argmin]
+\label{lem:argmin}
+(a) \citep[Basic Corollary]{hjort1993} Let
+$Z_N(u)=\tfrac12u^\top Vu+U_N^\top u+C_N+r_N(u)$ be convex in $u$, with
+$V\succ0$ symmetric, $U_N$ stochastically bounded, $C_N$ arbitrary, and
+$r_N(u)\to0$ in probability for each fixed $u$. Then
+$\argmin Z_N=-V^{-1}U_N+o_p(1)$; if moreover $U_N\xrightarrow{d}U$, then
+$\argmin Z_N\xrightarrow{d}-V^{-1}U$. Their proof (via their Lemma~2)
+gives the same conclusion for any measurable selection from the argmin,
+and more generally for any $\alpha_N$ with
+$Z_N(\alpha_N)\le\inf Z_N+o_p(1)$.
+(b) Let $Z_N=A_N+B_N$, where the $A_N$ are finite convex random functions
+converging in distribution, jointly over finite subsets of a dense set of
+$\R^d$, to a finite convex function $A$, and
+$B_N(u)=c_N\,u^\top Bu$ with $c_N\to\infty$ and $B\succeq0$ fixed, so
+that $B_N\equiv0$ on $H:=\ker B$ and $B_N$ epi-converges to $\delta_H$
+(indeed $u_N\to u\notin H$ implies
+$u_N^\top Bu_N\to u^\top Bu>0$, hence $B_N(u_N)\to\infty$). If
+$A+\delta_H$ is coercive with unique minimizer $u^\ast$, then
+$\argmin Z_N\xrightarrow{d}u^\ast$. The same holds if the $A_N$ are
+extended-valued convex functions such that every compact set is
+eventually contained in the interior of their finite domain: along any
+$u_N\to u$ the points eventually lie in a compact neighborhood of $u$
+where $A_N$ is finite, and the argument below applies there. The proof
+combines three standard
+ingredients. First, along a Skorokhod representation the
+finite-dimensional (fi-di) convergence of the convex $A_N$ upgrades to
+continuous (uniform on compacts) convergence to $A$ \citep[the convexity
+argument of][]{hjort1993,kato2009}. Second, the sum of a continuously
+convergent sequence and an epi-convergent deterministic sequence
+epi-converges \citep[Thm.~7.46(b)]{rockafellar1998}, so $Z_N$
+epi-converges to $A+\delta_H$. Third,
+epi-convergence of convex functions to a level-bounded limit makes the
+sequence eventually level-bounded \citep[Exercise~7.32(c)]{rockafellar1998},
+which gives tightness of the minimizers and convergence of the argmin
+\citep[Thm.~7.33]{rockafellar1998}; see also \citet{geyer1994}
+for the constrained-limit formulation. The fixed quadratic form is
+essential: for general deterministic convex $B_N$ vanishing on $H$,
+pointwise divergence off $H$ does \emph{not} imply epi-convergence to
+$\delta_H$, and the conclusion can fail.
+\end{lemma}
+
+\begin{lemma}[Interiority of the penalized target]
+\label{lem:interior}
+Suppose, in addition to Assumption~\ref{ass:main},
+$\varepsilon<(1-p^0_{c,t})\lambda^0_{c,i,t}$ for all $(c,i,t)$. Then for
+every $a>0$ the minimizer $\theta^\ast_a$ of $f_a$ over
+$\Theta_\varepsilon$ is interior.
+\end{lemma}
+
+\begin{proof}
+Consider first a $\lambda$-coordinate at the floor,
+$\lambda^\ast_{c,j,t}=\varepsilon$. At a box-constrained minimum the KKT
+condition requires $\partial_{j}f_a(\theta^\ast_a)\ge0$. Since every
+penalty difference involving a floored coordinate satisfies
+$\lambda^\ast_{c,j,t}-\lambda^\ast_{\cdot}\le0$, the Laplacian gradient
+obeys $(Q\theta^\ast_a)_{c,j,t}\le0$, while the likelihood part equals
+$D_t\bigl[1-p^0_{c,t}S^0_{c,t}/S^\ast_{c,t}
+-(1-p^0_{c,t})\lambda^0_{c,j,t}/\varepsilon\bigr]<D_t\bigl[1-
+(1-p^0_{c,t})\lambda^0_{c,j,t}/\varepsilon\bigr]<0$ under the stated
+condition. Hence $\partial_jf_a<0$: a descent direction exists and no
+$\lambda$-coordinate can be floored. For the $p$-coordinates: at
+$p_{c,t}=\varepsilon$ the coordinate is at the smallest admissible
+value, so every penalty difference satisfies
+$p^\ast_{c,t}-p^\ast_{c,t'}\le0$ and the penalty gradient obeys
+$a(Q\theta^\ast_a)_{p_{c,t}}\le0$; hence
+$\partial_pf_a\le-p^0_{c,t}S^0_{c,t}D_t/\varepsilon
++(1-p^0_{c,t})S^0_{c,t}D_t/(1-\varepsilon)<0$, the last inequality
+being equivalent to $\varepsilon<p^0_{c,t}$
+(Assumption~\ref{ass:main}(i)). At $p_{c,t}=1-\varepsilon$ the
+coordinate is at the largest admissible value, so the penalty gradient
+is $\ge0$ and
+$\partial_pf_a\ge-p^0_{c,t}S^0_{c,t}D_t/(1-\varepsilon)
++(1-p^0_{c,t})S^0_{c,t}D_t/\varepsilon>0$, equivalent to
+$p^0_{c,t}<1-\varepsilon$, contradicting the KKT condition
+$\partial_pf_a\le0$ at an active upper bound. So no coordinate of
+$\theta^\ast_a$ lies on the boundary.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+\emph{Step 1 (localization).}
+$F_N$ is convex, $\Theta_\varepsilon$ convex and closed, and $F_N$ is
+coercive on $\Theta_\varepsilon$ (the terms $ND_tS_{c,t}$ dominate as
+$\|\lambda\|\to\infty$), so $\hat\theta_N$ exists. Define
+\[
+Z_N(u):=F_N(\theta^0+u/\sqrt N)-F_N(\theta^0),
+\qquad u\in\mathcal D_N:=\sqrt N(\Theta_\varepsilon-\theta^0),
+\]
+extended by $+\infty$ off $\mathcal D_N$; then
+$\sqrt N(\hat\theta_N-\theta^0)=\argmin Z_N$. By
+Assumption~\ref{ass:main}(i), $\theta^0$ is interior, so
+$\mathcal D_N\uparrow\R^d$ and the constraint is inactive in the limit at
+every fixed $u$.
+
+\emph{Step 2 (likelihood expansion).}
+Let $s_N:=N^{-1/2}\nabla L_N(\theta^0)$ and
+$H_N(\theta):=-N^{-1}\nabla^2L_N(\theta)$. For each $(c,t)$ the
+observations are i.i.d.\ with finite variance and the model is a
+correctly specified regular family, so the multivariate CLT and the
+information equality give $s_N\xrightarrow{d}\zeta\sim\Norm(0,I)$ with $I$ as
+in \eqref{eq:fisher}. By the strong law and the local Lipschitz
+continuity of $\nabla^2L_N/N$ on a compact neighborhood of $\theta^0$
+(all third derivatives are sums of terms bounded by empirical means times
+$\varepsilon^{-3}$), a second-order Taylor expansion yields, for each
+fixed $u$,
+\begin{equation}
+\label{eq:lik-exp}
+-\bigl[L_N(\theta^0+u/\sqrt N)-L_N(\theta^0)\bigr]
+=-u^\top s_N+\tfrac12u^\top H_N(\tilde\theta_N)u,
+\qquad H_N(\tilde\theta_N)\xrightarrow{p}I .
+\end{equation}
+
+\emph{Step 3 (penalty expansion).}
+For every $u$,
+\begin{equation}
+\label{eq:pen-exp}
+\frac{a_N}{2}\Bigl[(\theta^0+u/\sqrt N)^\top Q(\theta^0+u/\sqrt N)
+-\theta^{0\top}Q\theta^0\Bigr]
+=\frac{a_N}{\sqrt N}u^\top Q\theta^0+\frac{a_N}{2N}u^\top Qu .
+\end{equation}
+
+\emph{Step 4 (regimes (i)--(ii)).}
+If $a_N/\sqrt N\to c\ge0$ then $a_N/N\to0$, and combining
+\eqref{eq:lik-exp}--\eqref{eq:pen-exp},
+$Z_N(u)=\tfrac12u^\top Iu-u^\top(s_N-\tfrac{a_N}{\sqrt N}Q\theta^0)
++r_N(u)$ with
+$r_N(u)=\tfrac12u^\top(H_N(\tilde\theta_N)-I)u
++\tfrac{a_N}{2N}u^\top Qu\to0$ in probability pointwise, and
+$-(s_N-\tfrac{a_N}{\sqrt N}Q\theta^0)\xrightarrow{d}-(\zeta-cQ\theta^0)$.
+Lemma~\ref{lem:argmin}(a) gives
+$\sqrt N(\hat\theta_N-\theta^0)\xrightarrow{d}I^{-1}(\zeta-cQ\theta^0)
+\sim\Norm(-cI^{-1}Q\theta^0,\,I^{-1})$; $c=0$ is regime (i). A domain
+remark is in order, since Lemma~\ref{lem:argmin}(a) is stated for finite
+convex functions while our $Z_N$ equals $+\infty$ off $\mathcal D_N$.
+Because $\theta^0$ is interior, every fixed $u$ belongs to
+$\mathcal D_N$ for all large $N$, so the fi-di limits are unaffected.
+Moreover, given $\delta>0$, stochastic boundedness of $U_N$ gives $R$
+such that $-V^{-1}U_N\in B_{R/2}$ with probability at least $1-\delta$
+for all large $N$, and $B_R\subset\mathcal D_N$ eventually. On that
+event the quadratic rises by at least $\lambda_{\min}(V)R^2/8$ from its
+minimum to the boundary of $B_R$; the remainder converges to zero
+uniformly on $B_R$ (convexity lemma), so with probability at least
+$1-2\delta$ for large $N$ this gap survives, and convexity confines the
+minimizer of $Z_N$ to $B_R$, where $Z_N$ is finite. Since $\delta$ is
+arbitrary, the argument of Lemma~\ref{lem:argmin}(a) applies.
+
+\emph{Step 5 (regime (iii)).}
+If $a_N/N\to a\in(0,\infty)$ and $Q\theta^0=0$, the linear term in
+\eqref{eq:pen-exp} vanishes and the quadratic term converges to
+$\tfrac a2u^\top Qu$, so Lemma~\ref{lem:argmin}(a) with $V=I+aQ$ yields
+the stated limit $\Norm(0,(I+aQ)^{-1}I(I+aQ)^{-1})$. Now suppose
+$Q\theta^0\ne0$. Then $N^{-1}F_N\to f_a$ a.s.\ uniformly on compacts of
+$\Theta_\varepsilon$ (the randomness of $N^{-1}L_N$ enters only through
+finitely many empirical means multiplying fixed continuous functions of
+$\theta$, bounded on compacts since $\lambda\ge\varepsilon e$; the
+penalty part is deterministic with $a_N/N\to a$), and since $f_a$ is
+strictly convex and coercive with unique minimizer $\theta^\ast_a$ over
+$\Theta_\varepsilon$ (Lemma~\ref{lem:convex}), a.s.\ epi-convergence of
+convex functions \citep[Thm.~7.17]{rockafellar1998}, eventual level
+boundedness \citep[Exercise~7.32(c)]{rockafellar1998} and
+\citet[Thm.~7.33]{rockafellar1998} give
+$\hat\theta_N\to\theta^\ast_a$ a.s. If $\theta^\ast_a$ were equal to
+$\theta^0$, then, $\theta^0$ being interior, the first-order condition of
+$f_a$ at $\theta^0$ would give $aQ\theta^0=\nabla\bar L(\theta^0)=0$,
+contradicting $Q\theta^0\neq0$; hence $\theta^\ast_a\ne\theta^0$ for
+every $a>0$. For the normality claim, assume in addition conditions
+(iii-a) and (iii-b) of the theorem; by Lemma~\ref{lem:interior},
+$\theta^\ast_a$ is interior to $\Theta_\varepsilon$. We proceed in six
+sub-steps.
+
+\emph{(5.1) Expansion at $\theta^\ast_a$.} Set
+$Z^\ast_N(u):=F_N(\theta^\ast_a+u/\sqrt N)-F_N(\theta^\ast_a)$. As in
+Steps 2--3, a second-order expansion gives linear term
+$-u^\top\bigl[N^{-1/2}\nabla L_N(\theta^\ast_a)
+-\tfrac{a_N}{\sqrt N}Q\theta^\ast_a\bigr]$ and quadratic term
+$\tfrac12u^\top\bigl[H_N(\tilde\theta_N)+\tfrac{a_N}{N}Q\bigr]u$.
+
+\emph{(5.2) Recentering via the first-order condition.} Interiority
+gives $\nabla\bar L(\theta^\ast_a)=aQ\theta^\ast_a$. Under the balanced
+design (Assumption~\ref{ass:main}(iv)), $N^{-1}\E L_N$ does not depend
+on $N$ and equals $\bar L$ exactly, so the per-period scores at
+$\theta^\ast_a$ are i.i.d.\ with mean $\nabla\bar L(\theta^\ast_a)$, and
+$\tilde s_N:=N^{-1/2}\bigl(\nabla L_N(\theta^\ast_a)
+-N\nabla\bar L(\theta^\ast_a)\bigr)$ is a centered i.i.d.\ sum.
+
+\emph{(5.3) Cancellation of the drift.} Substituting (5.2) into (5.1),
+the linear term equals
+$-u^\top\bigl[\tilde s_N-\sqrt N\bigl(\tfrac{a_N}{N}-a\bigr)
+Q\theta^\ast_a\bigr]$: the $O(\sqrt N)$ parts cancel by the first-order
+condition, and the remaining deterministic drift
+$\sqrt N(a_N/N-a)Q\theta^\ast_a\to0$ precisely by condition (iii-a).
+
+\emph{(5.4) CLT for the recentered score.} By (5.2) and the multivariate
+CLT, $\tilde s_N\xrightarrow{d}\Norm(0,\Sigma_a)$, with $\Sigma_a$ the
+per-period score covariance at $\theta^\ast_a$ (finite, since all counts
+have finite variance and $\theta^\ast_a$ is interior).
+
+\emph{(5.5) Hessian convergence.} By the argument of Step~2 applied at
+$\theta^\ast_a$ (the entries of $H_N(\theta)$ are finitely many
+empirical means multiplying fixed continuous functions of $\theta$),
+$H_N(\tilde\theta_N)\xrightarrow{p}-\nabla^2\bar L(\theta^\ast_a)$ along
+$\tilde\theta_N\to\theta^\ast_a$, and $\tfrac{a_N}{N}Q\to aQ$; hence the
+quadratic term has limit
+$\bar H_a:=-\nabla^2\bar L(\theta^\ast_a)+aQ\succ0$.
+
+\emph{(5.6) Conclusion.} Lemma~\ref{lem:argmin}(a) with $V=\bar H_a$ and
+$U_N=-\bigl[\tilde s_N-\sqrt N(\tfrac{a_N}{N}-a)Q\theta^\ast_a\bigr]$
+yields
+$\sqrt N(\hat\theta_N-\theta^\ast_a)\xrightarrow{d}
+\Norm\bigl(0,\bar H_a^{-1}\Sigma_a\bar H_a^{-1}\bigr)$. The domain
+remark of Step~4 applies verbatim with $\theta^0$ replaced by
+$\theta^\ast_a$: interiority (Lemma~\ref{lem:interior}) gives
+$\sqrt N(\Theta_\varepsilon-\theta^\ast_a)\uparrow\R^d$, and the
+limiting quadratic is coercive since $\bar H_a\succ0$. We also record
+a structural check: the diagonal blocks of $\Sigma_a$ coincide with
+those of $-\nabla^2\bar L(\theta^\ast_a)$, and the failure of the
+information equality is confined to the $\lambda$--$p$ cross-blocks,
+e.g.\
+$\mathrm{Cov}\bigl(\partial_{\lambda_{c,j,t}}\ell,
+\partial_{p_{c,t}}\ell\bigr)
+=p^0_{c,t}S^0_{c,t}D_t/(S^\ast_{c,t}p^\ast_{c,t})
+-(1-p^0_{c,t})\lambda^0_{c,j,t}D_t/
+(\lambda^\ast_{c,j,t}(1-p^\ast_{c,t}))$,
+which vanishes at $\theta^\ast_a=\theta^0$, recovering the
+block-diagonal Fisher information \eqref{eq:fisher}, and is in general
+nonzero when $Q\theta^0\ne0$. The sandwich never reduces to
+$\bar H_a^{-1}$ when $a>0$ and $Q\ne0$, even if $Q\theta^0=0$, since
+$\bar H_a$ contains $aQ$ while $\Sigma_a$ does not.
+
+\emph{Step 6 (regime (iv)).}
+Suppose $a_N/N\to\infty$ and $Q\theta^0=0$. Decompose
+$Z_N=A_N+B_N$ with
+$A_N(u):=-\bigl[L_N(\theta^0+u/\sqrt N)-L_N(\theta^0)\bigr]$, convex by
+inspection since $-L_N$ is convex (the linear penalty term is exactly
+zero because $Q\theta^0=0$, so $B_N(u)=\tfrac{a_N}{2N}u^\top Qu$
+carries the entire penalty). By \eqref{eq:lik-exp},
+$A_N(u)=-u^\top s_N+\tfrac12u^\top H_N(\tilde\theta_N)u$, so $A_N$
+converges fi-di, jointly over finite sets and with the \emph{same}
+$\zeta$ across all $u$ ($s_N$ is one and the same vector), to
+$A(u)=-u^\top\zeta+\tfrac12u^\top Iu$. $B_N$ is deterministic, convex,
+nonnegative, vanishes identically on $\ker Q$, and, being a fixed
+quadratic form scaled by $a_N/2N\to\infty$, epi-converges to
+$\delta_{\ker Q}$ as required by Lemma~\ref{lem:argmin}(b). The domain
+remark of Step~4 applies again: since $\theta^0$ is interior,
+$\mathcal D_N\uparrow\R^d$, every compact set is eventually contained
+in $\mathcal D_N$, and the constant recovery sequences $u\in\ker Q$ are
+eventually feasible. Writing
+$u=\Pi v$, the unique minimizer of $A+\delta_{\ker Q}$ is
+$u^\ast=\Pi(\Pi^\top I\Pi)^{-1}\Pi^\top\zeta$, and
+Lemma~\ref{lem:argmin}(b) with $H=\ker Q$ concludes; this is the limit
+law of the MLE constrained to $\theta^0+\ker Q$. Finally, suppose
+$Q\theta^0\ne0$. Note first that
+$\ker Q\cap\Theta_\varepsilon\neq\emptyset$: for the graph-Laplacian form
+\eqref{eq:Q}, any parameter that is constant within the relevant groups
+(e.g., $\lambda\equiv\eta e$ with $\eta>\varepsilon$ and $p$ constant
+in $(\varepsilon,1-\varepsilon)$) lies in $\ker Q$. Next, the iterates
+are a.s.\ tight: $N^{-1}F_N(\hat\theta_N)\le N^{-1}F_N(\bar\theta)=O(1)$
+a.s.\ for any fixed $\bar\theta\in\ker Q\cap\Theta_\varepsilon$ (the
+penalty vanishes at $\bar\theta$ and $-N^{-1}L_N(\bar\theta)\to
+-\bar L(\bar\theta)$ a.s.), while on $\Theta_\varepsilon$
+\[
+N^{-1}F_N(\theta)\ge N^{-1}(-L_N)(\theta)
+\ge\sum_{c,t}\Bigl[D_tS_{c,t}
+-\bigl(N^{-1}M^0_{c,t,\cdot}\bigr)\log S_{c,t}
+-\sum_i\bigl(N^{-1}M^1_{c,i,t,\cdot}\bigr)\log\lambda_{c,i,t}\Bigr]-C,
+\]
+where $C$ bounds the $p$-terms (which range over the compact box
+$[\varepsilon,1-\varepsilon]$) and, on the a.s.\ event where all
+empirical means converge, the coefficients $N^{-1}M$ are bounded
+uniformly in $N$; linear growth in $\|\lambda\|$ then dominates
+logarithmic growth uniformly in $N$, so $\{\hat\theta_N\}$ is a.s.\
+bounded and has accumulation points. The same decomposition as above
+applies at the $\theta$-scale: write
+$N^{-1}F_N=f_N+\bigl(\delta_{\Theta_\varepsilon}
++\tfrac{a_N}{2N}\theta^\top Q\theta\bigr)$ with
+$f_N:=-N^{-1}L_N$. Then $f_N$ converges a.s.\ \emph{uniformly on
+compacts} of $\Theta_\varepsilon$ to the continuous function $-\bar L$
+(its randomness enters only through finitely many empirical means
+multiplying fixed continuous functions of $\theta$), while the second
+block is again a fixed quadratic form scaled by $a_N/2N\to\infty$ plus
+the fixed closed constraint, and epi-converges to
+$\delta_{\ker Q\cap\Theta_\varepsilon}$ (the recovery sequences are
+constant, using $\ker Q\cap\Theta_\varepsilon\ne\emptyset$); by the sum
+rule \citep[Thm.~7.46(b)]{rockafellar1998}, applied on
+$\Theta_\varepsilon$ (the second block is $+\infty$ off
+$\Theta_\varepsilon$, and $f_N$, $-\bar L$ are continuous up to its
+boundary, so the liminf and recovery inequalities only involve points of
+$\Theta_\varepsilon$), $N^{-1}F_N$ epi-converges
+a.s.\ to $-\bar L+\delta_{\ker Q\cap\Theta_\varepsilon}$. Combined with
+the a.s.\ boundedness of $\hat\theta_N$ established above, every
+accumulation point minimizes the epi-limit
+\citep[Thm.~7.31(b)]{rockafellar1998}; since $-\bar L$ is strictly
+convex (Lemma~\ref{lem:convex}) and coercive on the closed convex set
+$\ker Q\cap\Theta_\varepsilon$, that minimizer
+$\theta^{\ast\ast}=\argmin_{\ker Q\cap\Theta_\varepsilon}\{-\bar L\}$
+is unique, so $\hat\theta_N\to\theta^{\ast\ast}$ a.s.; in particular
+$\theta^{\ast\ast}\in\ker Q$ lies at positive distance from $\theta^0$.
+\end{proof}
+
+\begin{remark}[Unbalanced designs]
+\label{rem:unbalanced}
+If $N_{c,t}$ differ across $(c,t)$ with $N_{c,t}/N\to r_{c,t}\in(0,\infty)$,
+Theorem~\ref{thm:main} holds with $I$ replaced by the block matrix with
+$(c,t)$-block $r_{c,t}I^{(c,t)}$, provided the penalty admits a common
+scale, i.e., its quadratic form equals $a_N\,\theta^\top Q_r\theta/2$ for
+a fixed matrix $Q_r$. Under the convention of \citet{guigues2026missing}
+the coefficients are $W_GN_{c,t}N_{c,t'}\approx W_GN^2r_{c,t}r_{c,t'}$,
+so the statement applies with $a_N=N^2$ and $Q_r$ the version of
+\eqref{eq:Q} whose pair $(t,t')$ terms carry the extra factors
+$r_{c,t}r_{c,t'}$. Two clarifications are in order. With integer
+$N_{c,t}$ the penalty
+matrix is $Q_{r,N}\to Q_r$ rather than exactly $Q_r$; regime (iv) is
+unaffected because $\ker Q_{r,N}=\ker Q_r$ for every $N$ (the
+coefficients share the same strict-positivity pattern since
+$r_{c,t}>0$), so $Q_r\theta^0=0$ annihilates the drift term identically.
+For regimes (i)--(iii) under the exact convention, the rate condition
+$N_{c,t}/N=r_{c,t}+o(N^{-1/2})$ suffices; it is needed in this form
+only for the recentering step of regime (iii), regimes (i)--(ii)
+requiring just $N_{c,t}/N\to r_{c,t}$.
+\end{remark}
+

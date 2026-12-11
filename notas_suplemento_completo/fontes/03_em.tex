@@ -1,0 +1,224 @@
+\section{EM algorithms}
+\label{sec:em}
+
+\citet{guigues2026missing} computed both estimators by projected
+gradient. This section shows that both estimation problems of
+Section~\ref{sec:models} admit EM algorithms with attractive structure: a
+penalized EM in the sense of \citet{green1990} for
+\eqref{eq:pen-est}, and an \emph{exact} mixture EM with closed-form M-step
+for the sample-average objective \eqref{eq:saa}.
+
+\subsection{Penalized EM for the fusion-penalized estimator}
+\label{sec:pem}
+
+The natural complete-data formulation of model \eqref{eq:thinning} augments
+the observed counts with the latent allocation of the unlocated events:
+conditionally on $M^0_{c,t,n}$ and $\lambda$, the unlocated events of
+$(c,t,n)$ fall in zone $i$ with multinomial probabilities
+$\lambda_{c,i,t}/S_{c,t}$. Note first that $F_N$ is \emph{block separable}
+in $(\lambda,p)$, since neither \eqref{eq:loglik} nor \eqref{eq:Q}
+contains $\lambda$--$p$ cross terms. The $p$-block of \eqref{eq:pen-est}
+is a low-dimensional smooth convex program unaffected by the latent
+allocation, solved once and exactly; write $Q_\lambda$ for the
+$\lambda$-block of $Q$ (well defined by the absence of cross terms). The
+EM iteration for the $\lambda$-block is:
+\begin{align}
+\text{E-step:}\quad
+&\widehat m^{(k)}_{c,i,t}
+=M^0_{c,t,\cdot}\,\frac{\lambda^{(k)}_{c,i,t}}{S^{(k)}_{c,t}},
+\label{eq:estep}\\
+\text{M-step:}\quad
+&\lambda^{(k+1)}
+=\argmin_{\lambda\ge\varepsilon e}\;
+\sum_{c,t}\Bigl(ND_tS_{c,t}
+-\sum_i\bigl(M^1_{c,i,t,\cdot}+\widehat m^{(k)}_{c,i,t}\bigr)\log\lambda_{c,i,t}\Bigr)
++\frac{a_N}{2}\lambda^\top Q_\lambda\lambda .
+\label{eq:mstep}
+\end{align}
+The M-step objective is smooth and convex; it lacks the composite term
+$-M^0_{c,t,\cdot}\log S_{c,t}$ of the original objective and is solved
+cheaply by any smooth convex solver (L-BFGS-B in the implementation
+reported here). Replacing the exact M-step by a few projected gradient
+steps gives a generalized EM (GEM) variant, which still descends but for
+which the stationarity guarantee below requires additional conditions
+\citep{wu1983}. Algorithm~\ref{alg:pem} summarizes the iteration; the
+E-step costs $O(|\cC||\cI||\cT|)$ and the M-step is one smooth convex
+solve of dimension $|\cC||\cI||\cT|$.
+
+\begin{algorithm}[t]
+\caption{Penalized EM for the fusion-penalized estimator
+\eqref{eq:pen-est}}
+\label{alg:pem}
+\begin{algorithmic}[1]
+\State solve the $p$-block convex program of \eqref{eq:pen-est} exactly
+\State initialize $\lambda^{(0)}\ge\varepsilon e$; $k\gets0$
+\Repeat
+  \State \textbf{E-step:} $\widehat m^{(k)}_{c,i,t}\gets
+    M^0_{c,t,\cdot}\lambda^{(k)}_{c,i,t}/S^{(k)}_{c,t}$ for all $(c,i,t)$
+  \State \textbf{M-step:} $\lambda^{(k+1)}\gets$ minimizer of
+    \eqref{eq:mstep} (smooth convex; L-BFGS-B)
+  \State $k\gets k+1$
+\Until{relative decrease of $F_N$ below tolerance for consecutive
+iterations}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}
+\label{prop:pem}
+Assume the M-step \eqref{eq:mstep} is solved exactly. Then each iteration
+of \eqref{eq:estep}--\eqref{eq:mstep} does not increase $F_N$, the
+iterates remain in a compact set, and every limit point minimizes $F_N$
+over $\Theta_\varepsilon$.
+\end{proposition}
+
+\begin{proof}
+Monotonicity is the penalized-EM ascent property of \citet{green1990}
+(their eq.~(2)--(3)): the E-step builds the standard minorizing surrogate
+of $L_N$ at $\theta^{(k)}$ \citep{dempster1977,wu1983}, and the penalty is
+carried unchanged into the M-step. Boundedness of the iterates follows
+from monotonicity and the coercivity of $F_N$ in $\lambda$ on
+$\{\lambda\ge\varepsilon e\}$ (the linear terms $ND_tS_{c,t}$ dominate
+the logarithms, while the $p$-block ranges over a compact box;
+the level set $\{F_N\le F_N(\theta^{(0)})\}$ is compact). For
+stationarity, note that the E-step surrogate majorizes the
+$\lambda$-block objective on the open set $\{\lambda>0\}$ with equality
+at $\lambda^{(k)}$, so the two gradients coincide at the touching point
+(which is interior to $\{\lambda>0\}$ even when constraints
+$\lambda_i=\varepsilon$ are active); hence any fixed point
+$\lambda^\ast$ of the exact constrained M-step satisfies the variational
+inequality $\langle\nabla_\lambda F_N(\lambda^\ast),
+\lambda-\lambda^\ast\rangle\ge0$ for all $\lambda\ge\varepsilon e$, and
+limit points of the monotone sequence are such fixed points by the
+continuity and level-set compactness arguments of \citet{wu1983}
+(joint continuity of the surrogate holds since
+$S^{(k)}_{c,t}\ge|\cI|\varepsilon>0$). Since the $\lambda$-block
+objective is convex, the variational inequality over the convex set
+$\{\lambda\ge\varepsilon e\}$ is sufficient for its global optimality. Combining with the exactly solved $p$-block and block
+separability of $F_N$ yields a global minimizer of $F_N$ over
+$\Theta_\varepsilon$.
+\end{proof}
+
+\begin{remark}[Why the number of EM iterations is insensitive to the penalty weight]
+\label{rem:rate}
+According to \citet{green1990}, the local convergence rate of penalized EM
+is the spectral radius of $(B+C+\kappa K)^{-1}C$, where $B$ is the
+observed information, $C$ the missing information, $\kappa$ the penalty
+weight, and $K$ the penalty Hessian.
+The penalty weight enters only through the denominator, so that
+increasing it cannot slow EM down, and typically accelerates it (the
+comparison holds with the information matrices held fixed at the
+optimum; the dependence of $B$ and $C$ on $\kappa$ through the location
+of the fixed point is a second-order effect).
+First-order methods can behave in the opposite way: adding a positive
+semidefinite penalty can worsen the conditioning of the objective (it can
+also improve it), and in our experiments the projected gradient iteration
+count grew with the weight. The statement concerns outer EM iterations.
+Each M-step is itself a penalized Poisson regression whose conditioning
+depends on the penalty, so the cost of the inner solves can grow with
+the weight; we did not measure it separately. Section~\ref{sec:experiments} confirms both effects
+empirically.
+\end{remark}
+
+\subsection{Exact mixture EM for the sample-average objective}
+\label{sec:mixem}
+
+The key structural observation for the population-allocation model is the
+following.
+
+\begin{proposition}
+\label{prop:mixture}
+Fix the multinomial samples $\{M^{s}\}$ in \eqref{eq:saa}. Then
+$\hat\ell_S$ has the form of the negative log-likelihood of a finite mixture
+with $S$ equally weighted components per observation $(c,t,n)$, component $s$
+being a product of independent Poisson counts with means
+$\lambda_{c,i,t}D_t$ evaluated at $a^{s,n}_i$. Consequently the EM
+iteration (for each $(c,t)$, the indices being suppressed in
+$\gamma^{n,(k)}_s$ and $a^{s,n}_i$)
+\begin{align}
+\gamma^{n,(k)}_s
+&\propto\exp\Bigl(\sum_i a^{s,n}_i\log\bigl(\lambda^{(k)}_{c,i,t}D_t\bigr)
+-\log a^{s,n}_i!\Bigr),
+\qquad \textstyle\sum_s\gamma^{n,(k)}_s=1,
+\label{eq:resp}\\
+\lambda^{(k+1)}_{c,i,t}
+&=\frac{1}{ND_t}\sum_{n=1}^N\sum_{s=1}^S\gamma^{n,(k)}_s\,a^{s,n}_i,
+\label{eq:mixmstep}
+\end{align}
+decreases $\hat\ell_S$ monotonically. If $\lambda^{(0)}>0$, every iterate
+is positive in each coordinate for which some count $a^{s,n}_i$ is
+positive, and every fixed point with this property is a stationary point
+of \eqref{eq:saa}.
+\end{proposition}
+
+\begin{proof}
+Each term of $u_{c,t,n}$ in \eqref{eq:saa} is the product
+$\prod_i\mathrm{Pois}(a^{s,n}_i;\lambda_{c,i,t}D_t)$ of Poisson
+probability masses, so $-\log u_{c,t,n}$ is the negative log-likelihood of
+an $S$-component, equally weighted mixture with latent component indicator
+$s$. Since the factor $e^{-S_{c,t}D_t}$ is common to all components, it
+cancels in the responsibilities, giving \eqref{eq:resp}. Jensen's
+inequality yields the standard EM majorant of $\hat\ell_S$ (equivalently,
+a minorant of the log-likelihood),
+$\sum_{c,t,n}\bigl(S_{c,t}D_t-\sum_i\sum_s\gamma^n_sa^{s,n}_i
+\log(\lambda_{c,i,t}D_t)\bigr)+\text{const}$, whose minimizer in
+$\lambda$ is the weighted Poisson mean \eqref{eq:mixmstep}; monotonicity
+and stationarity of fixed points are then classical
+\citep{dempster1977,wu1983} for interior fixed points. If
+$\lambda^{(k)}>0$, every responsibility is positive, so a coordinate of
+\eqref{eq:mixmstep} is positive whenever some corresponding count
+$a^{s,n}_i$ is positive, and vanishes only when all of them are zero; in
+that case the coordinate partial derivative of $\hat\ell_S$ equals
+$ND_t>0$, which is the KKT condition over $\{\lambda\ge0\}$. Limits of the
+iterates may still have a zero coordinate with positive counts, and such
+a point need not be stationary: with one observation, two zones and
+sampled completions $(1,0)$, $(0,1)$, $(0,1)$, the point $(1,0)$ is a fixed
+point of the update, yet the objective decreases in the second coordinate.
+Starting from a positive point avoids such fixed points along the
+iterates, but not necessarily in the limit. The update is derived by Jensen's
+inequality for the fixed-completion criterion \eqref{eq:saa}; reading that
+criterion as an observed-data mixture likelihood, for instance to derive
+standard errors, would require a sampling model for the completions. On the
+problem with a positive floor $\lambda\ge\varepsilon e$, the M-step clips each
+updated rate at $\varepsilon$.
+\end{proof}
+
+Algorithm~\ref{alg:mixem} summarizes the iteration.
+
+\begin{algorithm}[t]
+\caption{Exact mixture EM for the sample-average objective \eqref{eq:saa}}
+\label{alg:mixem}
+\begin{algorithmic}[1]
+\State draw and fix multinomial samples $\{M^{s,n}\}$;
+  initialize $\lambda^{(0)}>0$; $k\gets0$
+\Repeat
+  \State \textbf{E-step:} responsibilities $\gamma^{n,(k)}_s$ by
+    \eqref{eq:resp} (log-sum-exp), for all $(c,t,n)$
+  \State \textbf{M-step (closed form):}
+    $\lambda^{(k+1)}_{c,i,t}\gets
+    \tfrac{1}{ND_t}\sum_n\sum_s\gamma^{n,(k)}_sa^{s,n}_i$
+  \State $k\gets k+1$
+\Until{relative decrease of $\hat\ell_S$ below tolerance for consecutive
+iterations}
+\end{algorithmic}
+\end{algorithm}
+
+Three practical consequences follow. First, the M-step \eqref{eq:mixmstep}
+is a weighted average, so one EM iteration costs the same as \emph{one}
+evaluation of the objective's gradient, $O(S\,|\cC||\cI||\cT|N)$; indeed
+the responsibilities \eqref{eq:resp} are exactly the quantities implicitly
+computed inside the gradient formula of \citet{guigues2026missing}.
+Second, no Armijo line search and no boundary parameter $\varepsilon$ are
+needed, since the update is a nonnegative weighted mean of counts,
+strictly positive unless every corresponding count vanishes. Third, EM
+guarantees monotone descent on the \emph{nonconvex} objective
+\eqref{eq:saa} without any line search, whereas projected gradient obtains
+monotonicity only through Armijo backtracking, at the cost of extra
+objective evaluations per iteration. Since $\hat\ell_S$ is nonconvex, both
+methods can at best find stationary points, under the qualification of
+Proposition~\ref{prop:mixture} for EM; in the experiments of
+Section~\ref{sec:experiments} they ended at the same point. Standard errors
+for either model can be recovered within the EM framework via the
+observed-information identity of \citet{louis1982}, its penalized
+extension \citep{green1990,segal1994}, or supplemented EM \citep{meng1991};
+for model \eqref{eq:thinning} the observed-data information
+\eqref{eq:fisher} is available directly.

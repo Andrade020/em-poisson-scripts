@@ -1,0 +1,78 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[round]{natbib}
+\usepackage{xcolor}
+\definecolor{linkblue}{RGB}{40,80,140}
+\usepackage[colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Norm}{\mathcal{N}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\cG}{\mathcal{G}}
+\makeatletter
+\newcommand{\tabin}[1]{\@@input #1 }
+\makeatother
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\tr}{tr}
+\input{numeros}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetheorem}{S\arabic{theorem}}
+\renewcommand{\theproposition}{S\arabic{proposition}}
+\renewcommand{\thelemma}{S\arabic{lemma}}
+\renewcommand{\thecorollary}{S\arabic{corollary}}
+\renewcommand{\theassumption}{S\arabic{assumption}}
+\renewcommand{\theremark}{S\arabic{remark}}
+
+\title{Supplementary Material for\\ ``Ambulance staffing when emergency calls
+lack a location: correcting, smoothing and stress-testing demand estimates''}
+\author{Lucas Rafael de Andrade}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent This supplement contains the full statement and proof of the
+asymptotic result summarized in Section~2.3 of the main text
+(Sections~\ref{sec:models}, \ref{sec:theory} and \ref{app:proof}), EM
+algorithms for both estimators of \citet{guigues2026missing} and a comparison
+of solvers (Sections~\ref{sec:em} and \ref{sec:experiments}), checks on
+other datasets (Section~\ref{sec:validation}), further results for the
+staffing study (Section~\ref{app:extra}), and the data sources
+(Section~\ref{app:data}).
+
+\input{02_models}
+\input{04_theory}
+\input{03_em}
+\input{05_experiments}
+\input{06_validation}
+\input{08_appendix}
+\input{10_extra}
+\input{09_data}
+
+\bibliographystyle{plainnat}
+\bibliography{refs,refs_extra}
+
+\end{document}

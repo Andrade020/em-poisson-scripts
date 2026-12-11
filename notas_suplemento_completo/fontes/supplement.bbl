@@ -1,0 +1,136 @@
+\begin{thebibliography}{20}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Andresen and Spokoiny(2016)]{andresen2016}
+Andreas Andresen and Vladimir Spokoiny.
+\newblock Convergence of an alternating maximization procedure.
+\newblock \emph{Journal of Machine Learning Research}, 17\penalty0
+  (63):\penalty0 1--53, 2016.
+
+\bibitem[Dempster et~al.(1977)Dempster, Laird, and Rubin]{dempster1977}
+Arthur~P. Dempster, Nan~M. Laird, and Donald~B. Rubin.
+\newblock Maximum likelihood from incomplete data via the {EM} algorithm.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  39\penalty0 (1):\penalty0 1--38, 1977.
+
+\bibitem[Fan and Li(2001)]{fan2001}
+Jianqing Fan and Runze Li.
+\newblock Variable selection via nonconcave penalized likelihood and its oracle
+  properties.
+\newblock \emph{Journal of the American Statistical Association}, 96\penalty0
+  (456):\penalty0 1348--1360, 2001.
+
+\bibitem[Fan and Peng(2004)]{fan2004}
+Jianqing Fan and Heng Peng.
+\newblock Nonconcave penalized likelihood with a diverging number of
+  parameters.
+\newblock \emph{The Annals of Statistics}, 32\penalty0 (3):\penalty0 928--961,
+  2004.
+
+\bibitem[Geyer(1994)]{geyer1994}
+Charles~J. Geyer.
+\newblock On the asymptotics of constrained {M}-estimation.
+\newblock \emph{The Annals of Statistics}, 22\penalty0 (4):\penalty0
+  1993--2010, 1994.
+
+\bibitem[Green(1990)]{green1990}
+Peter~J. Green.
+\newblock On use of the {EM} algorithm for penalized likelihood estimation.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  52\penalty0 (3):\penalty0 443--452, 1990.
+
+\bibitem[Guigues et~al.(2026)Guigues, Kleywegt, Nascimento, and
+  de~Andrade]{guigues2026missing}
+Vincent Guigues, Anton~J. Kleywegt, Victor~Hugo Nascimento, and Lucas~Rafael
+  de~Andrade.
+\newblock Estimation of spatiotemporal {P}oisson processes with missing data.
+\newblock \emph{Scientific Reports}, 16:\penalty0 19120, 2026.
+\newblock \doi{10.1038/s41598-026-46520-y}.
+
+\bibitem[Hjort and Pollard(1993)]{hjort1993}
+Nils~Lid Hjort and David Pollard.
+\newblock Asymptotics for minimisers of convex processes.
+\newblock Unpublished manuscript, available as arXiv:1107.3806, 1993.
+
+\bibitem[Iusem(2003)]{iusem2003}
+Alfredo~N. Iusem.
+\newblock On the convergence properties of the projected gradient method for
+  convex optimization.
+\newblock \emph{Computational and Applied Mathematics}, 22\penalty0 (1), 2003.
+
+\bibitem[Kato(2009)]{kato2009}
+Kengo Kato.
+\newblock Asymptotics for argmin processes: Convexity arguments.
+\newblock \emph{Journal of Multivariate Analysis}, 100\penalty0 (8):\penalty0
+  1816--1829, 2009.
+
+\bibitem[Knight and Fu(2000)]{knight2000}
+Keith Knight and Wenjiang Fu.
+\newblock Asymptotics for lasso-type estimators.
+\newblock \emph{The Annals of Statistics}, 28\penalty0 (5):\penalty0
+  1356--1378, 2000.
+
+\bibitem[Louis(1982)]{louis1982}
+Thomas~A. Louis.
+\newblock Finding the observed information matrix when using the {EM}
+  algorithm.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  44\penalty0 (2):\penalty0 226--233, 1982.
+
+\bibitem[Meng and Rubin(1991)]{meng1991}
+Xiao-Li Meng and Donald~B. Rubin.
+\newblock Using {EM} to obtain asymptotic variance-covariance matrices: {T}he
+  {SEM} algorithm.
+\newblock \emph{Journal of the American Statistical Association}, 86\penalty0
+  (416):\penalty0 899--909, 1991.
+
+\bibitem[P{\"o}tscher and Leeb(2009)]{potscher2009}
+Benedikt~M. P{\"o}tscher and Hannes Leeb.
+\newblock On the distribution of penalized maximum likelihood estimators: {T}he
+  {LASSO}, {SCAD}, and thresholding.
+\newblock \emph{Journal of Multivariate Analysis}, 100\penalty0 (9):\penalty0
+  2065--2082, 2009.
+
+\bibitem[Rockafellar and Wets(1998)]{rockafellar1998}
+R.~Tyrrell Rockafellar and Roger J.-B. Wets.
+\newblock \emph{Variational Analysis}.
+\newblock Springer, 1998.
+
+\bibitem[Schouten et~al.(2018)Schouten, Lugtig, and Vink]{schouten2018}
+Rianne~M. Schouten, Peter Lugtig, and Gerko Vink.
+\newblock Generating missing values for simulation purposes: {A} multivariate
+  amputation procedure.
+\newblock \emph{Journal of Statistical Computation and Simulation}, 88\penalty0
+  (15):\penalty0 2909--2930, 2018.
+
+\bibitem[Segal et~al.(1994)Segal, Bacchetti, and Jewell]{segal1994}
+Mark~R. Segal, Peter Bacchetti, and Nicholas~P. Jewell.
+\newblock Variances for maximum penalized likelihood estimates obtained via the
+  {EM} algorithm.
+\newblock \emph{Journal of the Royal Statistical Society: Series B},
+  56\penalty0 (2):\penalty0 345--352, 1994.
+
+\bibitem[Spokoiny(2012)]{spokoiny2012}
+Vladimir Spokoiny.
+\newblock Parametric estimation. {F}inite sample theory.
+\newblock \emph{The Annals of Statistics}, 40\penalty0 (6):\penalty0
+  2877--2909, 2012.
+
+\bibitem[Spokoiny(2017)]{spokoiny2017}
+Vladimir Spokoiny.
+\newblock Penalized maximum likelihood estimation and effective dimension.
+\newblock \emph{Annales de l'Institut Henri Poincar{\'e}, Probabilit{\'e}s et
+  Statistiques}, 53\penalty0 (1):\penalty0 389--429, 2017.
+\newblock \doi{10.1214/15-AIHP720}.
+
+\bibitem[Wu(1983)]{wu1983}
+C.~F.~Jeff Wu.
+\newblock On the convergence properties of the {EM} algorithm.
+\newblock \emph{The Annals of Statistics}, 11\penalty0 (1):\penalty0 95--103,
+  1983.
+
+\end{thebibliography}

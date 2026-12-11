@@ -1,0 +1,36 @@
+\section{Data sources, processing and reproducibility}
+\label{app:data}
+
+All datasets are public. Rio de Janeiro EMS: the call files of the LASPATED
+replication repository accompanying \citet{guigues2026missing}. Located
+calls (229{,}488, 1 January 2016 to 1 January 2018) are used one by one, with
+their coordinates and time stamps. Unlocated calls (90{,}075) are used as
+totals by priority, day of the week and half hour. In the aggregated files of
+that repository the period index of each cell is the rank among the periods
+with at least one call in the cell, not the calendar week; the number of days
+of each weekday in the sample (105 for Friday to Monday, 104 for Tuesday to
+Thursday, with day type 0 a Friday) is used as exposure. The last day,
+Monday 1 January 2018, has located calls only in its first two hours but is
+counted as a full day, as in the aggregated files; since unlocated calls have
+no date, they cannot be trimmed to match. The totals per window
+of the event file and of the aggregated files coincide; their split by
+priority differs by 1--3\%. We compute $\hat p$ from the unlocated totals of
+the aggregated files and the located counts of the event file, so that the
+corrected rates reproduce the observed totals by priority and window; this
+assumes that the priority coding of the unlocated calls matches that of the
+event file.
+New York: Motor Vehicle Collisions (NYC Open Data, 2.27M records,
+2012--2026); coordinates outside the city bounding box or at the origin are
+treated as missing. Chicago: crimes 2019--2026 (Chicago Data Portal, 1.80M
+records), with the community area of the address as coarse label. Seattle:
+fire/EMS 911 calls (Seattle Open Data, 2.19M records, 2003--2026; the
+2018--2026 window is used where stationarity matters). Brazil: DATATRAN
+federal-highway accident registry (PRF), yearly files 2017--2025. Fold
+exposure in Table~\ref{tab:dose} is the number of observed days divided by
+seven.
+
+All computations were run on a laptop with an Intel Core i7-1355U processor
+and 32\,GB RAM under Windows 11, with Python 3.10.11, NumPy 2.2.6 and SciPy
+1.15.3. Seeds are fixed in every script, and reported times are medians of
+three runs. The replication repository maps each script to the tables and
+figures it produces and contains the logs of the runs reported here.
