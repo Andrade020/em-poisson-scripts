@@ -49,7 +49,7 @@ fig, ax = plt.subplots(figsize=(4.6, 3.0))
 for nome, cor, rot in [("D", AZUL, "D: located only"), ("C", LARANJA, "C: corrected")]:
     h = [fr[f"beta={b}|{nome}"]["horas"] / 1000 for b in bs]
     y = [100 * fr[f"beta={b}|{nome}"]["frac_ate_15min"] for b in bs]
-    ax.plot(h, y, color=cor, lw=2, marker="o", ms=4, label=rot)
+    ax.plot(h, y, color=cor, lw=0, marker="o", ms=5, label=rot)
 for b in [0.5, 0.3, 0.1, 0.01]:
     for nome, dy in [("C", 6)]:
         s = fr[f"beta={b}|{nome}"]

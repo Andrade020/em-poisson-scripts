@@ -345,16 +345,22 @@ w = lambda o: o["frac_regiao"][REGIAO_FIXA]
 r1 = lambda x: float(_arred(100 * x, 1))
 r10 = J("rio_v2_r10")
 pior = lambda o: min(o["frac_regiao"])
-linhas, gper, gpro = [], [], []
+linhas, gper, gpro, gsem = [], [], [], []
 for tau_, suf in [(1, ""), (2, "_tau2")]:
     for bb in [0.2, 0.3]:
-        e = {m: (r9b[f"perbase{suf}|beta={bb}|{m}"], r10[f"piso|tau={float(tau_)}|beta={bb}|{m}"]) for m in "DC"}
+        e = {m: (r9b[f"perbase{suf}|beta={bb}|{m}"], r10[f"piso|tau={float(tau_)}|beta={bb}|{m}"],
+                 r9b[f"proporcional{suf}|beta={bb}|{m}"]) for m in "DC"}
         gper.append(r1(q(e["C"][0])) - r1(q(e["D"][0]))); gpro.append(r1(q(e["C"][1])) - r1(q(e["D"][1])))
-        cel = [f"{pct(q(e[m][k]))} ({pct(pior(e[m][k]), 0)})" for k in (0, 1) for m in "DC"]
-        linhas.append(" & ".join([f"{tau_}", f"{int(100 * bb)}\\%", f(e["D"][0]["horas"], 0), f(e["C"][0]["horas"], 0)] + cel) + r" \\")
+        gsem.append(r1(q(e["C"][2])) - r1(q(e["D"][2])))
+        cel = [f"{pct(q(e[m][k]))} ({pct(pior(e[m][k]), 0)})" for k in (0, 1, 2) for m in "DC"]
+        linhas.append(" & ".join([f"{tau_}", f"{int(100 * bb)}\\%"] + cel) + r" \\")
 open(f"{OUT}/tab_proporcional.tex", "w").write("\n".join(linhas) + "\n")
 put("nPisoGapMin", f"{min(gpro):.1f}"); put("nPisoGapMax", f"{max(gpro):.1f}")
 put("nPerGapMin", f"{min(gper):.1f}"); put("nPerGapMax", f"{max(gper):.1f}")
+put("nSemGapMin", f"{min(gsem):.1f}"); put("nSemGapMax", f"{max(gsem):.1f}")
+for bb, nm in [(0.2, "Vinte"), (0.3, "Trinta")]:
+    put(f"nSem{nm}D", pct(q(r9b[f"proporcional|beta={bb}|D"]))); put(f"nSem{nm}C", pct(q(r9b[f"proporcional|beta={bb}|C"])))
+put("nSemHorasMenos", f(r9b["perbase|beta=0.3|C"]["horas"] - r9b["perbase|beta=0.3|D"]["horas"], 0))
 # perda com beta = 30% nas duas regras e nos dois tempos de ocupacao
 g30 = [x for i, x in enumerate(gper + gpro) if i % 2 == 1]
 put("nTrintaGapMin", f"{_arred(min(g30), 0)}"); put("nTrintaGapMax", f"{_arred(max(g30), 0)}")
@@ -399,7 +405,7 @@ gff = [r1(q(r10[f"frota_fixa_piso|{c_}|verdade"])) - r1(q(r10[f"frota_fixa_piso|
 ghm = [r1(q(r9[f"horas_mnar|{c_}|verdade"])) - r1(q(r9[f"horas_mnar|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
 put("nFixaGapMin", f"{min(gff):.1f}"); put("nFixaGapMax", f"{max(gff):.1f}")
 put("nHmGapMin", f"{min(ghm):.1f}"); put("nHmGapMax", f"{max(ghm):.1f}")
-put("nOrcGapMin", f"{_arred(min(gff + ghm), 0)}"); put("nOrcGapMax", f"{_arred(max(gff + ghm), 0)}")
+put("nOrcGapMin", f"{min(gff + ghm):.1f}"); put("nOrcGapMax", f"{max(gff + ghm):.1f}")
 put("nFixaBaseDif", f"{abs(r1(q(r10['frota_fixa_piso|base|D'])) - r1(q(r10['frota_fixa_piso|base|C']))):.1f}")
 # despacho duplo: diferenca C - D
 gd = [r1(q(r9[f"despacho2|dL={a}|dU={b}|C"])) - r1(q(r9[f"despacho2|dL={a}|dU={b}|D"]))
@@ -434,19 +440,22 @@ gs20 = [r1(q(b20[k.replace("|D", "|C")])) - r1(q(b20[k])) for k in b20 if k.star
 put("nSvGapMin", f"{min(gs20):.1f}"); put("nSvGapMax", f"{max(gs20):.1f}")
 # faixa de perdas em todas as condicoes com frota comparavel (beta = 20% e 30%)
 fv_ = J("rio_v2_viagem"); t30 = J("rio_v2_turnos30"); ft1 = J("rio_v2_fronteira"); ft2_ = J("rio_v2_fronteira_tau2")
-faixa = []
+# faixa: todas as condicoes com tempo de ocupacao de 1 h e metas de 20% e 30% (picos de 61 a 75)
+faixa, picos = [], []
+gap_ = lambda oD, oC: r1(q(oC)) - r1(q(oD))
 for bb in ["0.2", "0.3"]:
-    faixa.append(r1(q(ft1[f"beta={bb}|C"])) - r1(q(ft1[f"beta={bb}|D"])))
-    faixa.append(r1(q(ft2_[f"beta={bb}|C"])) - r1(q(ft2_[f"beta={bb}|D"])))
+    faixa.append(gap_(ft1[f"beta={bb}|D"], ft1[f"beta={bb}|C"]))
+    picos += [ft1[f"beta={bb}|D"]["pico"], ft1[f"beta={bb}|C"]["pico"]]
     for v_ in ["vel20", "vel40", "noite1.5"]:
-        faixa.append(r1(q(fv_[f"beta={bb}|{v_}|C"])) - r1(q(fv_[f"beta={bb}|{v_}|D"])))
-for tf in ["1.0", "2.0"]:
-    for bb in ["0.2", "0.3"]:
-        faixa.append(r1(q(r10[f"piso|tau={tf}|beta={bb}|C"])) - r1(q(r10[f"piso|tau={tf}|beta={bb}|D"])))
-faixa.append(r1(q(b20["base20|C_turnos"])) - r1(q(b20["base20|D_turnos"])))
-faixa.append(r1(q(t30["C"])) - r1(q(t30["D"])))
+        faixa.append(gap_(fv_[f"beta={bb}|{v_}|D"], fv_[f"beta={bb}|{v_}|C"]))
+    faixa.append(gap_(r10[f"piso|tau=1.0|beta={bb}|D"], r10[f"piso|tau=1.0|beta={bb}|C"]))
+    faixa.append(gap_(r9b[f"proporcional|beta={bb}|D"], r9b[f"proporcional|beta={bb}|C"]))
+    faixa.append(gap_(r9[f"retorno|beta={bb}|D"], r9[f"retorno|beta={bb}|C"]))
+faixa.append(gap_(b20["base20|D_turnos"], b20["base20|C_turnos"]))
+faixa.append(gap_(t30["D"], t30["C"]))
 for k in range(2):
-    faixa.append(r1(q(b20[f"hetero{k}|C"])) - r1(q(b20[f"hetero{k}|D"])))
+    faixa.append(gap_(b20[f"hetero{k}|D"], b20[f"hetero{k}|C"]))
+put("nPicoMin", str(min(picos))); put("nPicoMax", str(max(picos)))
 put("nFaixaMin", f"{_arred(min(faixa), 0)}"); put("nFaixaMax", f"{_arred(max(faixa), 0)}")
 put("nFaixaMinU", f"{min(faixa):.1f}"); put("nFaixaMaxU", f"{max(faixa):.1f}")
 put("nGapVinte", f"{r1(q(ft1['beta=0.2|C'])) - r1(q(ft1['beta=0.2|D'])):.1f}"); put("nGapTrinta", f"{r1(q(ft1['beta=0.3|C'])) - r1(q(ft1['beta=0.3|D'])):.1f}")
@@ -468,6 +477,7 @@ put("nPlanaBaseP", pct(q(b20["plana|base|P"])))
 put("nPlanaWC", pct(w(b20["plana|base|C"]))); put("nPlanaWP", pct(w(b20["plana|base|P"])))
 gpl = [r1(q(b20[f"plana|{c_}|verdade"])) - r1(q(b20[f"plana|{c_}|C"])) for c_ in ["oeste5", "periferia5"]]
 put("nPlanaGapMin", f"{min(gpl):.1f}"); put("nPlanaGapMax", f"{max(gpl):.1f}")
+put("nOrcGapMin", f"{min(gff + ghm + gpl):.1f}"); put("nOrcGapMax", f"{max(gff + ghm + gpl):.1f}")
 put("nPlanaNoiteC", pct(b20["plana|base|C"]["frac_ate_15min_madrugada"])); put("nPlanaDiaC", pct(b20["plana|base|C"]["frac_ate_15min_dia"]))
 
 # mascaramento com a mesma fracao apagada, cinco sementes por mascara
@@ -509,6 +519,21 @@ for mec, nm in [("aleatorio", "Alea"), ("regional", "Reg"), ("oeste", "Oeste")]:
 import rio_v2_exp as X
 _P = X.preparar()
 put("nOwnTravel", f"{X.rede_de(_P).viagem_propria_media_h * 60:.1f}")
+# decomposicao das horas que faltam ao plano D (por tipo de celula regiao-meia-hora)
+_args = (_P["M1"], _P["M0"], _P["N"], _P["phat"], _P["pbar"], _P["pop"])
+_lam = {m_: X.taxas(*_args, m_) for m_ in "DC"}
+from rio_v2_fila import plano as _plano
+for bb, nm in [(0.05, "Cinco"), (0.2, "Vinte"), (0.3, "Trinta")]:
+    _d, _c = _plano(_lam["D"], 1.0, bb), _plano(_lam["C"], 1.0, bb)
+    _perda = np.clip(_c - _d, 0, None)
+    put(f"nSeg{nm}", pct(_perda[(_d == 1) & (_c >= 2)].sum() / _perda.sum(), 0))
+# regiao que a reparticao proporcional sem piso deixa quase sem cobertura
+_ev = _P["ev"]
+_sem = np.bincount(_ev.r, minlength=_P["R"]) / (731 / 7)
+_ir = int(np.argmin([min(r9b["proporcional|beta=0.3|C"]["frac_regiao"][i] for i in [i_]) for i_ in range(_P["R"])]))
+put("nRegFracaSem", f"{_sem[_ir]:.0f}"); put("nRegFracaParc", pct(_sem[_ir] / _sem.sum(), 2))
+# o arranjo do mascaramento de calibracao: semente das replicas do caso base
+
 
 with open(f"{OUT}/numeros.tex", "w") as fh:
     fh.write("% Gerado por dados/tabelas_v2.py -- nao editar a mao\n")

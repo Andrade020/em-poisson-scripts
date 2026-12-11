@@ -1,4 +1,4 @@
-311 macros
+325 macros
 nCallsD 2{,}195
 nCallsC 3{,}056
 nHorasD 13{,}699
@@ -166,6 +166,13 @@ nPisoGapMin 3.3
 nPisoGapMax 11.1
 nPerGapMin 3.5
 nPerGapMax 11.4
+nSemGapMin 1.4
+nSemGapMax 8.2
+nSemVinteD 88.4
+nSemVinteC 89.8
+nSemTrintaD 83.0
+nSemTrintaC 87.3
+nSemHorasMenos 1{,}213
 nTrintaGapMin 7
 nTrintaGapMax 11
 nTodosGapMin 3.3
@@ -209,8 +216,8 @@ nFixaGapMin 2.9
 nFixaGapMax 4.0
 nHmGapMin 3.4
 nHmGapMax 4.7
-nOrcGapMin 3
-nOrcGapMax 5
+nOrcGapMin 2.6
+nOrcGapMax 4.7
 nFixaBaseDif 0.0
 nDuploMin 2.3
 nDuploMax 7.3
@@ -249,10 +256,12 @@ nUmaCincoD 12
 nUmaCincoC 8
 nSvGapMin 3.3
 nSvGapMax 10.8
-nFaixaMin 2
-nFaixaMax 11
-nFaixaMinU 2.1
-nFaixaMaxU 11.4
+nPicoMin 61
+nPicoMax 75
+nFaixaMin 1
+nFaixaMax 10
+nFaixaMinU 1.4
+nFaixaMaxU 10.3
 nGapVinte 3.5
 nGapTrinta 7.3
 nTurVinteGap 2.1
@@ -310,3 +319,8 @@ nMascRegCBruto 85.3
 nMascOesteDBruto 80.6
 nMascOesteCBruto 83.8
 nOwnTravel 6.9
+nSegCinco 12
+nSegVinte 58
+nSegTrinta 72
+nRegFracaSem 2
+nRegFracaParc 0.09

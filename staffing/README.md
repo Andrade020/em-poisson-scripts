@@ -58,7 +58,7 @@ Table 5 (`r9b` per-base columns and `r10` proportional columns with one ambulanc
 also gives the night/day coverage of plans G and C); Table 6 (`pares`, `pares_tau2`); Table 7 (`apertado`; finer grid in `delta_fino`);
 Table 8 (`cenarios`, `apertado`); Table 9 (`r10` same fleet in each half hour, `r9` same weekly hours, under location-dependent
 missingness); Table 10 (`mascara2`; `mascara` is an earlier version with two seeds); Tables 1-2 at beta = 20%, the constant fleet, thresholds, base-specific speeds and off-schedule hours (`r11`); rebuilt plans by dispatch share and the planner's own coverage (`r10`); Section 4.3, two-way dispatch shares and return travel
-(`r9`); pooled priorities (`prioridade_agrupada`); Section 4.5 (`suav`, `suav_nivel.py`);
+(`r9`); pooled priorities (`prioridade_agrupada`); Section 4.6 (`suav`, `suav_nivel.py`);
 Supplementary Table S5 (`delta`); Section 5 (`perm_mnar_tipo.py` and the Chicago scripts in
 `../dados`). The `logs/` folder holds the logs of the runs reported.
 All seeds are fixed in the scripts.
