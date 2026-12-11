@@ -50,12 +50,23 @@ def test_oos(df, name, min_zone=100):
     odds = np.where((p_i > 0) & (p_i < 1), p_i / (1 - p_i), np.nan)
     odds = np.where(np.isnan(odds), np.nanmedian(odds), odds)
     E_adj = E_model * odds
+    # versao correta (parecer externo): as chances reponderam as parcelas de cada hora e a
+    # normalizacao e feita hora a hora, antes de somar as horas
+    W_ = M1B * odds[:, None]
+    E_adj_h = (W_ / np.maximum(W_.sum(0), 1e-12)[None, :] * M0B[None, :]).sum(1)
     return dict(dataset=name,
                 faltantes_B=int(actB.sum()),
                 TV_modelo=tv(E_model), TV_uniforme=tv(E_unif),
-                TV_ajustado_MNAR_oos=tv(E_adj))
+                TV_ajustado_MNAR_oos=tv(E_adj),
+                TV_ajustado_MNAR_oos_por_hora=tv(E_adj_h))
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "so_chicago" in __import__("sys").argv:
+    ant = json.load(open("resultados_validacao_natural_oos.json", encoding="utf-8"))
+    ant[0] = test_oos(prepare(load_chicago()), "chicago_CA")
+    print(json.dumps(ant[0], ensure_ascii=False))
+    json.dump(ant, open("resultados_validacao_natural_oos.json", "w", encoding="utf-8"),
+              indent=1, ensure_ascii=False)
+elif __name__ == "__main__":
     out = []
     out.append(test_oos(prepare(load_chicago()), "chicago_CA"))
     dfn = prepare(load_nyc())

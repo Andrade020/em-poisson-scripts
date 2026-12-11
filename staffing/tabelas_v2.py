@@ -306,7 +306,7 @@ put("nChiPmin", pct(z["p_min"])); put("nChiPmax", pct(z["p_max"]))
 put("nChiPglobal", pct(ch["p_global"])); put("nChiFaltantes", f(vn[0]["n_faltantes"], 0))
 put("nChiRotulo", pct(vn[0]["frac_faltantes_com_rotulo"], 2))
 put("nChiTVmodelo", f"{vn[0]['TV_modelo_lambda_t']:.3f}"); put("nChiTVunif", f"{vn[0]['TV_uniforme']:.3f}")
-put("nChiTVsegunda", f"{vo[0]['TV_modelo']:.3f}"); put("nChiTVajust", f"{vo[0]['TV_ajustado_MNAR_oos']:.3f}")
+put("nChiTVsegunda", f"{vo[0]['TV_modelo']:.3f}"); put("nChiTVajust", f"{vo[0]['TV_ajustado_MNAR_oos_por_hora']:.3f}")
 put("nChiDevTipoMin", f(min(v["deviance_zona"] for v in pt["por_tipo"].values()), 0))
 put("nChiPhoraMin", pct(ch["p_por_hora_min"])); put("nChiPhoraMax", pct(ch["p_por_hora_max"]))
 
@@ -516,6 +516,32 @@ for mec, nm in [("aleatorio", "Alea"), ("regional", "Reg"), ("oeste", "Oeste")]:
     for pl in "DC":
         put(f"nMasc{nm}{pl}Bruto", pct(np.mean([mq(mk[f"beta=0.3|{mec}|{k}|{pl}|2017"]) for k in range(5)])))
 
+# --- rodada 8: dimensionamento por meta de cobertura, suavizador sobre taxas, cruzamentos
+r12 = J("rio_v2_r12")
+lin, gq_meta, gh_meta = [], [], []
+for alvo_q, nm in [(0.80, "Oitenta"), (0.85, "OitentaCinco"), (0.90, "Noventa")]:
+    dP, dC, cP = r12[f"meta={alvo_q}|D|propria"], r12[f"meta={alvo_q}|D|sob_C"], r12[f"meta={alvo_q}|C|sob_C"]
+    lin.append(" & ".join([f"{int(round(100 * alvo_q))}\\%", f(dP["horas"], 0), f(cP["horas"], 0),
+                           pct(1 - dP["horas"] / cP["horas"]), f"{dP['pico']}", f"{cP['pico']}",
+                           pct(q(dP)), pct(q(dC)), pct(q(cP))]) + r" \\")
+    put(f"nMeta{nm}HD", f(dP["horas"], 0)); put(f"nMeta{nm}HC", f(cP["horas"], 0))
+    put(f"nMeta{nm}Def", pct(1 - dP["horas"] / cP["horas"]))
+    put(f"nMeta{nm}QD", pct(q(dC))); put(f"nMeta{nm}QC", pct(q(cP)))
+    gq_meta.append(r1(q(cP)) - r1(q(dC))); gh_meta.append(100 * (1 - dP["horas"] / cP["horas"]))
+open(f"{OUT}/tab_meta.tex", "w").write("\n".join(lin) + "\n")
+put("nMetaGapMin", f"{min(gq_meta):.1f}"); put("nMetaGapMax", f"{max(gq_meta):.1f}")
+put("nMetaDefMin", f"{_arred(min(gh_meta), 0)}"); put("nMetaDefMax", f"{_arred(max(gh_meta), 0)}")
+hd = r12["hetero_delta|D"], r12["hetero_delta|C"]
+put("nHetDeltaD", pct(q(hd[0]))); put("nHetDeltaC", pct(q(hd[1])))
+put("nFixaVinteD", pct(q(r12["frota_fixa_piso20|D"]))); put("nFixaVinteC", pct(q(r12["frota_fixa_piso20|C"])))
+put("nTvCargaMed", pct(r12["tv_parcelas"]["media"], 1)); put("nTvCargaMax", pct(r12["tv_parcelas"]["max"], 1))
+tx = r12["taxa"]
+put("nTaxaNivel", pct(1 - tx["nivel_ajustado"] / tx["nivel_observado"]))
+put("nTaxaDev", f(tx["desvio_teste"], 0))
+put("nTaxaTrintaH", f(r12["taxa|beta=0.3"][0]["horas"], 0))
+put("nTaxaTrintaQ", pct(np.mean([x["frac_ate_15min"] for x in r12["taxa|beta=0.3"]])))
+put("nTaxaCincoH", f(r12["taxa|beta=0.05"][0]["horas"], 0))
+
 import rio_v2_exp as X
 _P = X.preparar()
 put("nOwnTravel", f"{X.rede_de(_P).viagem_propria_media_h * 60:.1f}")
@@ -526,7 +552,8 @@ from rio_v2_fila import plano as _plano
 for bb, nm in [(0.05, "Cinco"), (0.2, "Vinte"), (0.3, "Trinta")]:
     _d, _c = _plano(_lam["D"], 1.0, bb), _plano(_lam["C"], 1.0, bb)
     _perda = np.clip(_c - _d, 0, None)
-    put(f"nSeg{nm}", pct(_perda[(_d == 1) & (_c >= 2)].sum() / _perda.sum(), 0))
+    # so a segunda unidade de cada celula em que D fica com uma e C tem duas ou mais
+    put(f"nSeg{nm}", pct(((_d == 1) & (_c >= 2)).sum() / _perda.sum(), 0))
 # regiao que a reparticao proporcional sem piso deixa quase sem cobertura
 _ev = _P["ev"]
 _sem = np.bincount(_ev.r, minlength=_P["R"]) / (731 / 7)

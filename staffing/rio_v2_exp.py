@@ -78,6 +78,37 @@ def taxas(M1, M0, N, phat, pbar, pop, metodo):
     raise ValueError(metodo)
 
 
+def penalizado_taxa(M1c, N, pc, omega, A, modo):
+    """Penalidade quadratica sobre as TAXAS (como no artigo anterior), uma prioridade:
+    min sum N D (1-p) lambda - M1 log lambda + omega/2 sum (lambda_i - lambda_j)^2, lambda >= 1e-6."""
+    R, W = M1c.shape
+    expo = (N * rd.DT * (1 - pc))[None, :] * np.ones((R, 1))
+    ii, jj = np.nonzero(np.triu(A))
+
+    def f(x):
+        lam = x.reshape(R, W)
+        val = (expo * lam).sum() - (M1c * np.log(lam)).sum()
+        g = expo - M1c / lam
+        if modo in ("espaco", "ambos"):
+            d = lam[ii] - lam[jj]
+            val += 0.5 * omega * (d ** 2).sum()
+            gs = np.zeros_like(lam)
+            np.add.at(gs, ii, d); np.add.at(gs, jj, -d)
+            g += omega * gs
+        if modo in ("tempo", "ambos"):
+            d = lam - np.roll(lam, -1, axis=1)
+            val += 0.5 * omega * (d ** 2).sum()
+            g += omega * (d - np.roll(d, 1, axis=1))
+        return val, g.ravel()
+
+    x0 = np.maximum((M1c + 0.5) / expo, 1e-6).ravel()
+    r = minimize(f, x0, jac=True, method="L-BFGS-B", bounds=[(1e-6, None)] * x0.size,
+                 options=dict(maxiter=20000, maxfun=50000, ftol=1e-14, gtol=1e-8))
+    if not r.success:
+        print(f"  AVISO L-BFGS-B taxa ({modo}, omega={omega}): {r.message}", flush=True)
+    return r.x.reshape(R, W)
+
+
 def linha_base(lamC_c):
     """B: por prioridade, total semanal de cada regiao x perfil semanal da cidade."""
     tot_r = lamC_c.sum(2, keepdims=True)                     # (C, R, 1)
@@ -720,6 +751,79 @@ def main(etapas):
         salvar("mascara2", out)
         print("mascara2 ok", flush=True)
 
+    if "r12" in etapas:
+        out = {}
+        # A. dimensionamento por meta de cobertura: o planejador escolhe o menor plano cuja
+        # cobertura simulada SOB A SUA PROPRIA DEMANDA atinge a meta; avaliado sob C
+        def cob(v, c, ns):
+            return float(np.mean([simular(v, c, rede, TAU, semanas=SEMANAS, seed=SEED + s_)["frac_ate_15min"]
+                                  for s_ in range(ns)]))
+        for alvo_q in [0.80, 0.85, 0.90]:
+            for m in "DC":
+                lo, hi = 0.005, 0.70                      # cobertura cai com beta
+                for _ in range(11):
+                    mid = 0.5 * (lo + hi)
+                    if cob(lam[m], plano(lam[m], TAU, mid), 2) >= alvo_q:
+                        lo = mid
+                    else:
+                        hi = mid
+                c = plano(lam[m], TAU, lo)
+                out[f"meta={alvo_q}|{m}|propria"] = dict(beta=lo, **resumo(c, sim(lam[m], c)))
+                out[f"meta={alvo_q}|{m}|sob_C"] = dict(beta=lo, **resumo(c, sim(lam["C"], c)))
+                print("r12 meta", alvo_q, m, round(lo, 4), out[f"meta={alvo_q}|{m}|sob_C"]["horas"],
+                      round(out[f"meta={alvo_q}|{m}|propria"]["frac_ate_15min"], 4),
+                      round(out[f"meta={alvo_q}|{m}|sob_C"]["frac_ate_15min"], 4), flush=True)
+        # B. velocidade por base cruzada com metade das sem local precisando de ambulancia
+        v = lam["D"] + 0.5 * (lam["C"] - lam["D"])
+        fb = np.exp(np.random.default_rng(500).normal(0.0, 0.3, P["R"]))
+        for m in "DC":
+            c = plano(lam[m], TAU, 0.30)
+            out[f"hetero_delta|{m}"] = resumo(c, sim(v, c, fator_base=fb))
+        # C. frota fixa por meia hora (com piso) com o orcamento de beta = 20%
+        frota = plano(lam["C"], TAU, 0.20).sum(0)
+        for m in "DCP":
+            c = repartir(frota, lam[m], TAU, piso=1)
+            out[f"frota_fixa_piso20|{m}"] = resumo(c, sim(lam["C"], c))
+        # D. quanto as parcelas regionais da carga mudam entre D e C (mistura de prioridades
+        # e convolucao da carga oferecida)
+        from rio_v2_fila import carga_mol, SUB
+        mD = carga_mol(lam["D"], TAU).reshape(P["R"], rd.W, SUB).mean(2)
+        mC = carga_mol(lam["C"], TAU).reshape(P["R"], rd.W, SUB).mean(2)
+        sD, sC = mD / mD.sum(0, keepdims=True), mC / mC.sum(0, keepdims=True)
+        tv = 0.5 * np.abs(sD - sC).sum(0)
+        out["tv_parcelas"] = dict(media=float(tv.mean()), max=float(tv.max()))
+        print("r12 tv", out["tv_parcelas"], flush=True)
+        # E. suavizador com penalidade sobre as taxas, escolhido como o de escala log
+        ev = P["ev"]
+        tr = ev.dia < FIM_TREINO
+        va = (ev.dia >= FIM_TREINO) & (ev.dia < FIM_2016)
+        t16 = ev.dia < FIM_2016
+        te = (ev.dia >= FIM_2016) & (ev.dia < 731)
+        Ntr, Nva, N16, Nte = (rd.exposicao(ev.dia[mm]) for mm in (tr, va, t16, te))
+        M1tr, M1va, M116, M1te = (rd.contagens(ev, P["R"], mm) for mm in (tr, va, t16, te))
+        ph = np.zeros_like(P["phat"])
+        val = {}
+        for modo in MODOS:
+            for om in [1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7]:
+                St = np.stack([penalizado_taxa(M1tr[c_], Ntr, ph[c_], om, P["A"], modo) for c_ in range(rd.C)])
+                val[f"{modo}|{om}"] = desvio(St, M1va, Nva, ph)
+                print(f"r12 taxa valid {modo} {om:g} {val[f'{modo}|{om}']:.1f}", flush=True)
+        melhor = min(val, key=val.get)
+        modo_s, om_s = melhor.split("|")[0], float(melhor.split("|")[1])
+        S16 = np.stack([penalizado_taxa(M116[c_], N16, ph[c_], om_s, P["A"], modo_s) for c_ in range(rd.C)])
+        expo16 = (N16 * rd.DT)[None, None, :]
+        out["taxa"] = dict(validacao=val, escolha=dict(modo=modo_s, omega=om_s),
+                           desvio_teste=desvio(S16, M1te, Nte, ph),
+                           nivel_ajustado=float((expo16 * S16).sum()), nivel_observado=float(M116.sum()))
+        verdade = (M1te / (Nte * rd.DT)).sum(0)
+        rede16 = rede_de(P, t16)
+        for bb in [0.05, 0.30]:
+            c = plano(S16.sum(0), TAU, bb)
+            out[f"taxa|beta={bb}"] = [resumo(c, simular(verdade, c, rede16, TAU, semanas=SEMANAS, seed=SEED + s_))
+                                      for s_ in range(5)]
+        salvar("r12", out)
+        print("r12 ok", flush=True)
+
     if "cenarios" in etapas:
         out = {}
         oeste = P["blon"] < ZONA_OESTE_LON
@@ -780,4 +884,4 @@ def main(etapas):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios", "r9", "r9b", "r10", "r11", "mascara2"])
+    main(sys.argv[1:] or ["disp", "suav", "viagem", "delta_fino", "turnos30", "prioridade_agrupada", "principal", "sens", "delta", "fronteira", "pares", "apertado", "cenarios", "r9", "r9b", "r10", "r11", "mascara2", "r12"])

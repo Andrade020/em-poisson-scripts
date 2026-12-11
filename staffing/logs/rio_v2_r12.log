@@ -1,0 +1,31 @@
+dados: R=34, p_bar=0.2819, viagem propria media=6.95 min, nivel C=3056.0
+r12 meta 0.8 D 0.3359 7280.0 0.8003 0.704
+r12 meta 0.8 C 0.3298 8459.5 0.7991 0.7991
+r12 meta 0.85 D 0.2599 8343.0 0.8503 0.7862
+r12 meta 0.85 C 0.2432 9860.5 0.8493 0.8493
+r12 meta 0.9 D 0.1109 11201.0 0.8999 0.8735
+r12 meta 0.9 C 0.1085 12813.0 0.8996 0.8996
+r12 tv {'media': 0.008736499932871924, 'max': 0.028179516599974953}
+r12 taxa valid tempo 10 48338.5
+r12 taxa valid tempo 100 44188.2
+r12 taxa valid tempo 1000 36203.3
+r12 taxa valid tempo 10000 35834.9
+r12 taxa valid tempo 100000 38053.6
+r12 taxa valid tempo 1e+06 38730.4
+r12 taxa valid tempo 1e+07 38835.8
+r12 taxa valid espaco 10 46576.9
+r12 taxa valid espaco 100 43438.5
+r12 taxa valid espaco 1000 47700.1
+r12 taxa valid espaco 10000 50450.0
+r12 taxa valid espaco 100000 50880.9
+r12 taxa valid espaco 1e+06 50928.0
+r12 taxa valid espaco 1e+07 50932.8
+r12 taxa valid ambos 10 45884.4
+r12 taxa valid ambos 100 41467.5
+r12 taxa valid ambos 1000 46666.1
+r12 taxa valid ambos 10000 50511.5
+r12 taxa valid ambos 100000 54058.3
+r12 taxa valid ambos 1e+06 54905.6
+r12 taxa valid ambos 1e+07 55011.9
+r12 ok
+tempo total 714 s
